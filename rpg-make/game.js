@@ -1,0 +1,843 @@
+(() => {
+  const names = ['민트 슬라임', '버섯 도깨비', '돌뿔 멧돼지', '밤송이 정령'];
+  const THEMES = [
+    { id: 'meadow', name: '반짝이는 초원' },
+    { id: 'forest', name: '노을 버섯 숲' },
+    { id: 'snow', name: '설산 유적' },
+    { id: 'citadel', name: '별빛 성채' }
+  ];
+  const getTheme = stage => THEMES[Math.min(THEMES.length - 1, Math.floor((Math.max(1, stage) - 1) / 5))];
+
+  const SKINS = [
+    { id: 'default', name: '견습 마법사', rarity: 'common', rarityLabel: '기본', own: { hp: 10 }, ownDesc: lv => `보유: 체력 +${10 * lv}` },
+    { id: 'sprout', name: '민트 새싹 마법사', rarity: 'common', rarityLabel: '일반', own: { regen: 1 }, ownDesc: lv => `보유: 회복 +${lv}` },
+    { id: 'strawberry', name: '딸기 우유 마법사', rarity: 'common', rarityLabel: '일반', own: { hp: 15 }, ownDesc: lv => `보유: 체력 +${15 * lv}` },
+    { id: 'ocean', name: '바다빛 견습생', rarity: 'common', rarityLabel: '일반', own: { def: 1 }, ownDesc: lv => `보유: 방어 +${lv}` },
+    { id: 'starlight', name: '황혼의 별빛술사', rarity: 'rare', rarityLabel: '희귀', own: { atk: 3 }, ownDesc: lv => `보유: 공격 +${3 * lv}` },
+    { id: 'fox', name: '여우불 무녀', rarity: 'rare', rarityLabel: '희귀', own: { crit: 0.8 }, ownDesc: lv => `보유: 치명타 +${(0.8 * lv).toFixed(1)}%` },
+    { id: 'sun', name: '태양왕의 성직자', rarity: 'legend', rarityLabel: '전설', own: { atk: 5, goldPct: 5 }, ownDesc: lv => `보유: 공격 +${5 * lv} · 골드 +${5 * lv}%` }
+  ];
+
+  const PETS = [
+    { id: 'leafy', name: '잎새 요정', rarity: 'common', rarityLabel: '일반', own: { goldPct: 4 }, ownDesc: lv => `보유: 골드 +${4 * lv}%`, desc: lv => `동행: 골드 +${15 + (lv - 1) * 5}%` },
+    { id: 'puchi', name: '솜뭉치 강아지', rarity: 'common', rarityLabel: '일반', own: { atk: 2 }, ownDesc: lv => `보유: 공격 +${2 * lv}`, desc: lv => `동행: 공격 +${10 + (lv - 1) * 4}%` },
+    { id: 'drop', name: '이슬 슬라임 펫', rarity: 'common', rarityLabel: '일반', own: { hp: 15 }, ownDesc: lv => `보유: 체력 +${15 * lv}`, desc: lv => `동행: 체력 +${12 + (lv - 1) * 4}% · 회복 +${2 + (lv - 1)}` },
+    { id: 'amber', name: '호박 여우', rarity: 'rare', rarityLabel: '희귀', own: { crit: 0.6 }, ownDesc: lv => `보유: 치명타 +${(0.6 * lv).toFixed(1)}%`, desc: lv => `동행: 공격 +${18 + (lv - 1) * 6}% · 치명 +${5 + (lv - 1)}%` },
+    { id: 'owl', name: '달빛 부엉이', rarity: 'rare', rarityLabel: '희귀', own: { def: 1 }, ownDesc: lv => `보유: 방어 +${lv}`, desc: lv => `동행: 골드 +${30 + (lv - 1) * 8}% · 방어 +${3 + (lv - 1)}` },
+    { id: 'dragon', name: '별빛 아기용', rarity: 'legend', rarityLabel: '전설', own: { atk: 5, goldPct: 6 }, ownDesc: lv => `보유: 공격 +${5 * lv} · 골드 +${6 * lv}%`, desc: lv => `동행: 공 +${32 + (lv - 1) * 10}% · 골드 +${45 + (lv - 1) * 12}%` }
+  ];
+
+  const SKILLS = [
+    { id: 'fireball', name: '파이어볼', icon: '🔥', rarity: 'common', rarityLabel: '일반', cd: 4.0, kind: 'damage', target: 'single', maxTargets: 1, mult: 2.4, healRatio: 0, color: '#ff7b3b', own: { atk: 2 }, ownDesc: lv => `보유: 공격 +${2 * lv}`, desc: lv => `[단일] ${Math.round((2.4 + (lv - 1) * 0.28) * 100)}% 화염구` },
+    { id: 'wind', name: '윈드 커터', icon: '🌪️', rarity: 'common', rarityLabel: '일반', cd: 3.5, kind: 'damage', target: 'multi', maxTargets: 2, mult: 1.85, healRatio: 0, color: '#5be3b8', own: { crit: 0.5 }, ownDesc: lv => `보유: 치명타 +${(0.5 * lv).toFixed(1)}%`, desc: lv => `[다수 2체] ${Math.round((1.85 + (lv - 1) * 0.22) * 100)}% 참격` },
+    { id: 'heal', name: '새싹 치유', icon: '💚', rarity: 'common', rarityLabel: '일반', cd: 6.0, kind: 'heal', target: 'self', maxTargets: 0, mult: 0, healRatio: 0.22, color: '#6ee79c', own: { regen: 0.5 }, ownDesc: lv => `보유: 회복 +${Math.ceil(0.5 * lv)}`, desc: lv => `[자신] 체력 ${Math.round((0.22 + (lv - 1) * 0.04) * 100)}% 회복` },
+    { id: 'ice', name: '아이스 노바', icon: '❄️', rarity: 'rare', rarityLabel: '희귀', cd: 5.5, kind: 'damage', target: 'aoe', maxTargets: 99, mult: 2.1, healRatio: 0, color: '#6dd5ff', own: { hp: 18 }, ownDesc: lv => `보유: 체력 +${18 * lv}`, desc: lv => `[전체] ${Math.round((2.1 + (lv - 1) * 0.26) * 100)}% 빙결` },
+    { id: 'thunder', name: '썬더 스트라이크', icon: '⚡', rarity: 'rare', rarityLabel: '희귀', cd: 6.0, kind: 'damage', target: 'multi', maxTargets: 3, mult: 2.45, healRatio: 0, color: '#ffe066', own: { atk: 4 }, ownDesc: lv => `보유: 공격 +${4 * lv}`, desc: lv => `[다수 3체] ${Math.round((2.45 + (lv - 1) * 0.30) * 100)}% 낙뢰` },
+    { id: 'meteor', name: '스타라이트 메테오', icon: '☄️', rarity: 'legend', rarityLabel: '전설', cd: 8.0, kind: 'damage', target: 'aoe', maxTargets: 99, mult: 3.8, healRatio: 0, color: '#c9a6ff', own: { atk: 6, crit: 0.8 }, ownDesc: lv => `보유: 공 +${6 * lv} · 치명 +${(0.8 * lv).toFixed(1)}%`, desc: lv => `[전체] ${Math.round((3.8 + (lv - 1) * 0.48) * 100)}% 유성우` },
+    { id: 'blessing', name: '태양의 축복', icon: '✨', rarity: 'legend', rarityLabel: '전설', cd: 9.0, kind: 'hybrid', target: 'aoe', maxTargets: 99, mult: 2.0, healRatio: 0.35, color: '#ffd659', own: { hp: 25, def: 1 }, ownDesc: lv => `보유: 체력 +${25 * lv} · 방어 +${lv}`, desc: lv => `[전체·자신] 회복 ${Math.round((0.35 + (lv - 1) * 0.05) * 100)}% · ${Math.round((2.0 + (lv - 1) * 0.25) * 100)}%` }
+  ];
+
+  const SKIN_MAP = Object.fromEntries(SKINS.map(v => [v.id, v]));
+  const PET_MAP = Object.fromEntries(PETS.map(v => [v.id, v]));
+  const SKILL_MAP = Object.fromEntries(SKILLS.map(v => [v.id, v]));
+  const SKIN_POOL = { common: SKINS.filter(v => v.id !== 'default' && v.rarity === 'common'), rare: SKINS.filter(v => v.rarity === 'rare'), legend: SKINS.filter(v => v.rarity === 'legend') };
+  const PET_POOL = { common: PETS.filter(v => v.rarity === 'common'), rare: PETS.filter(v => v.rarity === 'rare'), legend: PETS.filter(v => v.rarity === 'legend') };
+  const SKILL_POOL = { common: SKILLS.filter(v => v.rarity === 'common'), rare: SKILLS.filter(v => v.rarity === 'rare'), legend: SKILLS.filter(v => v.rarity === 'legend') };
+  const DUPLICATE_REFUND = { common: 20, rare: 50, legend: 120 };
+  const MAX_SUB_STAGE = 5;
+  const bossGemReward = stage => 10 + Math.floor((stage - 1) / 2) * 2;
+  const stageUnitHp = stage => Math.round((80 + Math.max(0, stage - 1) * 45) * 0.56);
+  const bossUnitHp = stage => Math.round((80 + Math.max(0, stage - 1) * 45) * 3.1);
+  const unitAtk = (stage, isBoss) => isBoss ? Math.round((8 + stage * 2.6) * 1.35) : Math.round(5 + stage * 1.8);
+
+  const D = {
+    gold: 100, gem: 50, atk: 10, hp: 150, playerHp: 150, def: 2, regen: 1, crit: 3, level: 1,
+    enemy: 80, maxEnemy: 80, enemies: [], kills: 0, stage: 1, maxStage: 1, subStage: 1, bossActive: false, repeatStage: false,
+    ownedSkins: ['default'], skinLevels: { default: 1 }, equippedSkin: 'default',
+    ownedPets: {}, equippedPet: null,
+    ownedSkills: {}, equippedSkills: [null, null, null], autoSkill: true,
+    monsterIndex: 0, dead: false,
+    costs: { wand: 80, robe: 100, book: 160, shield: 110, herb: 120 }
+  };
+
+  let s = structuredClone(D);
+  let nextEnemyUid = 1;
+  let focusedUid = null;
+  let skillCooldowns = {};
+  let toastTimer = null, skillPopTimer = null, gachaTimer = null, lastGachaType = null;
+
+  const $ = id => document.getElementById(id);
+  const fmt = n => Math.floor(n).toLocaleString('ko-KR');
+  const pickRandom = list => list[Math.floor(Math.random() * list.length)];
+  const getEquippedSkin = () => SKIN_MAP[s.equippedSkin] || SKIN_MAP.default;
+  const getEquippedPet = () => (s.equippedPet && s.ownedPets[s.equippedPet] ? PET_MAP[s.equippedPet] : null);
+  const getLivingEnemies = () => (s.enemies || []).filter(e => !e.dead && e.hp > 0);
+
+  function getPrimaryTarget() {
+    const alive = getLivingEnemies();
+    if (!alive.length) return null;
+    if (focusedUid != null) {
+      const focused = alive.find(e => e.uid === focusedUid);
+      if (focused) return focused;
+    }
+    const boss = alive.find(e => e.isBoss);
+    return boss || alive[0];
+  }
+
+  function resolveTargets(mode, maxTargets = 1) {
+    const alive = getLivingEnemies();
+    if (!alive.length || mode === 'self') return [];
+    if (mode === 'aoe') return alive;
+    const primary = getPrimaryTarget();
+    if (!primary) return [];
+    if (mode === 'single' || maxTargets <= 1) return [primary];
+    return [primary, ...alive.filter(e => e.uid !== primary.uid)].slice(0, maxTargets);
+  }
+
+  function ensureEnemyCombatFields(e, idx = 0) {
+    const isBoss = Boolean(e.isBoss);
+    if (typeof e.atk !== 'number') e.atk = unitAtk(s.stage, isBoss);
+    if (typeof e.atkInterval !== 'number') e.atkInterval = isBoss ? 1.65 : +(1.5 + (idx % 3) * 0.25).toFixed(2);
+    if (typeof e.atkTimer !== 'number') e.atkTimer = +(0.6 + idx * 0.48).toFixed(2);
+    return e;
+  }
+
+  function buildWave(stage, forceBoss = false) {
+    const list = [];
+    if (forceBoss) {
+      const bossType = (stage - 1) % 4;
+      const bhp = bossUnitHp(stage);
+      list.push(ensureEnemyCombatFields({ uid: nextEnemyUid++, slot: 0, type: bossType, name: names[bossType], isBoss: true, hp: bhp, maxHp: bhp, dead: false }, 0));
+      for (let i = 0; i < 2; i++) {
+        const mt = (bossType + i + 1) % 4;
+        const mhp = Math.round(stageUnitHp(stage) * 0.72);
+        list.push(ensureEnemyCombatFields({ uid: nextEnemyUid++, slot: i + 1, type: mt, name: names[mt], isBoss: false, hp: mhp, maxHp: mhp, dead: false }, i + 1));
+      }
+      return list;
+    }
+    const count = stage <= 1 ? 2 : 3;
+    const startType = s.monsterIndex % 4;
+    for (let i = 0; i < count; i++) {
+      const mt = (startType + i) % 4;
+      const mhp = stageUnitHp(stage);
+      list.push(ensureEnemyCombatFields({ uid: nextEnemyUid++, slot: i, type: mt, name: names[mt], isBoss: false, hp: mhp, maxHp: mhp, dead: false }, i));
+    }
+    return list;
+  }
+
+  function syncBattleCanvas(isSpawn = false) {
+    const target = getPrimaryTarget();
+    dispatchEvent(new CustomEvent(isSpawn ? 'monsterSpawn' : 'waveSync', {
+      detail: { theme: getTheme(s.stage).id, enemies: s.enemies, targetUid: target ? target.uid : null }
+    }));
+  }
+
+  function getPetBonus() {
+    const pet = getEquippedPet();
+    const bonus = { atkPct: 0, hpPct: 0, goldPct: 0, crit: 0, def: 0, regen: 0 };
+    if (!pet) return bonus;
+    const lv = s.ownedPets[pet.id] || 1;
+    if (pet.id === 'leafy') bonus.goldPct = 15 + (lv - 1) * 5;
+    if (pet.id === 'puchi') bonus.atkPct = 10 + (lv - 1) * 4;
+    if (pet.id === 'drop') { bonus.hpPct = 12 + (lv - 1) * 4; bonus.regen = 2 + (lv - 1); }
+    if (pet.id === 'amber') { bonus.atkPct = 18 + (lv - 1) * 6; bonus.crit = 5 + (lv - 1); }
+    if (pet.id === 'owl') { bonus.goldPct = 30 + (lv - 1) * 8; bonus.def = 3 + (lv - 1); }
+    if (pet.id === 'dragon') { bonus.atkPct = 32 + (lv - 1) * 10; bonus.goldPct = 45 + (lv - 1) * 12; bonus.crit = 8 + (lv - 1) * 2; }
+    return bonus;
+  }
+
+  // 스킨·펫·스킬 전체 보유효과 합산 (장착 여부와 무관하게 상시 적용)
+  function getCollectionBonus() {
+    const total = { atk: 0, hp: 0, crit: 0, def: 0, regen: 0, goldPct: 0 };
+    const add = (own, lv) => {
+      if (!own || !lv) return;
+      if (own.atk) total.atk += own.atk * lv;
+      if (own.hp) total.hp += own.hp * lv;
+      if (own.crit) total.crit += own.crit * lv;
+      if (own.def) total.def += own.def * lv;
+      if (own.regen) total.regen += own.regen * lv;
+      if (own.goldPct) total.goldPct += own.goldPct * lv;
+    };
+    for (const sk of SKINS) add(sk.own, s.skinLevels[sk.id] || 0);
+    for (const pt of PETS) add(pt.own, s.ownedPets[pt.id] || 0);
+    for (const kl of SKILLS) add(kl.own, s.ownedSkills[kl.id] || 0);
+    total.regen = Math.ceil(total.regen);
+    return total;
+  }
+
+  function effStats() {
+    const b = getPetBonus();
+    const col = getCollectionBonus();
+    return {
+      atk: Math.round((s.atk + col.atk) * (1 + b.atkPct / 100)),
+      hp: Math.round((s.hp + col.hp) * (1 + b.hpPct / 100)),
+      crit: Math.min(85, s.crit + col.crit + b.crit),
+      def: s.def + col.def + b.def,
+      regen: s.regen + col.regen + b.regen,
+      goldMult: 1 + (b.goldPct + col.goldPct) / 100,
+      bonus: b,
+      collection: col
+    };
+  }
+
+  function showToast(msg) {
+    const el = $('toast'); if (!el) return;
+    el.textContent = msg; el.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
+  }
+  function showSkillPop(msg, color) {
+    const el = $('skillPop'); if (!el) return;
+    el.textContent = msg; el.style.color = color || '#fff9c4'; el.classList.add('show');
+    clearTimeout(skillPopTimer); skillPopTimer = setTimeout(() => el.classList.remove('show'), 800);
+  }
+  function emitSkinChange() { const skin = getEquippedSkin(); window.RPG_EQUIPPED_SKIN = skin; dispatchEvent(new CustomEvent('skinChange', { detail: skin })); }
+  function emitPetChange() { const pet = getEquippedPet(); window.RPG_EQUIPPED_PET = pet; dispatchEvent(new CustomEvent('petChange', { detail: pet })); }
+  function emitThemeChange() { const t = getTheme(s.stage); window.RPG_THEME_ID = t.id; dispatchEvent(new CustomEvent('themeChange', { detail: t.id })); }
+
+  let upMult = 1;
+  let lastGachaCount = 1;
+  const RARITY_RANK = { miss: 0, common: 1, rare: 2, legend: 3 };
+
+  function calcUpgradeBatch(key, count) {
+    let cost = 0;
+    let cur = s.costs[key];
+    let steps = 0;
+    let simCrit = s.crit;
+    for (let i = 0; i < count; i++) {
+      if (key === 'book' && simCrit >= 45) break;
+      cost += cur;
+      cur = Math.ceil(cur * 1.55);
+      steps++;
+      if (key === 'book') simCrit = Math.min(45, simCrit + Math.max(0.35, 1.15 * (1 - simCrit / 50)));
+    }
+    return { cost, steps, nextUnitCost: cur };
+  }
+
+  function showGachaEffect(type, rarity, badgeText, previewHtml, name, desc) {
+    lastGachaType = type; lastGachaCount = 1;
+    const modal = $('gachaModal'), stage = $('gachaStage'), orb = $('gachaOrb'), res = $('gachaResult');
+    const prevEl = $('gachaPreview'), gridEl = $('gachaMultiGrid'), againBtn = $('gachaAgainBtn');
+    if (!modal || !stage) return;
+    modal.classList.remove('hidden');
+    document.body.classList.add('modal-open');
+    stage.className = `gacha-stage ${rarity}`;
+    orb.classList.remove('hidden');
+    orb.style.animation = 'none'; void orb.offsetWidth; orb.style.animation = '';
+    orb.textContent = type === 'pet' ? '🥚' : type === 'skill' ? '📜' : '🎁';
+    res.classList.add('hidden');
+    clearTimeout(gachaTimer);
+    gachaTimer = setTimeout(() => {
+      orb.classList.add('hidden');
+      $('gachaBadge').textContent = badgeText;
+      if (prevEl) { prevEl.classList.remove('hidden'); prevEl.innerHTML = previewHtml; }
+      if (gridEl) { gridEl.classList.add('hidden'); gridEl.innerHTML = ''; }
+      $('gachaName').textContent = name;
+      $('gachaDesc').textContent = desc;
+      if (againBtn) againBtn.textContent = '한 번 더 뽑기 · 💎 10';
+      res.classList.remove('hidden');
+    }, 520);
+  }
+
+  function showGachaMultiEffect(type, topRarity, badgeText, items, title, desc) {
+    lastGachaType = type; lastGachaCount = 10;
+    const modal = $('gachaModal'), stage = $('gachaStage'), orb = $('gachaOrb'), res = $('gachaResult');
+    const prevEl = $('gachaPreview'), gridEl = $('gachaMultiGrid'), againBtn = $('gachaAgainBtn');
+    if (!modal || !stage) return;
+    modal.classList.remove('hidden');
+    document.body.classList.add('modal-open');
+    stage.className = `gacha-stage ${topRarity}`;
+    orb.classList.remove('hidden');
+    orb.style.animation = 'none'; void orb.offsetWidth; orb.style.animation = '';
+    orb.textContent = type === 'pet' ? '🥚' : type === 'skill' ? '📜' : '🎁';
+    res.classList.add('hidden');
+    clearTimeout(gachaTimer);
+    gachaTimer = setTimeout(() => {
+      orb.classList.add('hidden');
+      $('gachaBadge').textContent = badgeText;
+      if (prevEl) { prevEl.classList.add('hidden'); prevEl.innerHTML = ''; }
+      if (gridEl) {
+        gridEl.innerHTML = items.map(it =>
+          `<div class="gm-cell ${it.tier}">${it.img ? `<img src="${it.img}" alt="" />` : `<span class="gm-ico">${it.ico}</span>`}<b>${it.label}</b><span>${it.sub}</span></div>`
+        ).join('');
+        gridEl.classList.remove('hidden');
+      }
+      $('gachaName').textContent = title;
+      $('gachaDesc').textContent = desc;
+      if (againBtn) againBtn.textContent = '10회 다시 뽑기 · 💎 100';
+      res.classList.remove('hidden');
+    }, 560);
+  }
+
+  function renderSkillSlots() {
+    for (let i = 0; i < 3; i++) {
+      const btn = $('skillSlot' + i); if (!btn) continue;
+      const id = s.equippedSkills[i], sk = id ? SKILL_MAP[id] : null;
+      if (!sk) { btn.className = 'skill-slot empty'; btn.innerHTML = `<span class="sk-ico" style="font-size:15px;opacity:.5">+</span>`; btn.disabled = true; continue; }
+      const lv = s.ownedSkills[sk.id] || 1, cd = Math.max(0, skillCooldowns[sk.id] || 0), ready = cd <= 0.01;
+      btn.className = `skill-slot${ready ? ' ready' : ''}`; btn.disabled = false;
+      btn.innerHTML = `<span class="sk-ico">${sk.icon}</span><span class="sk-lv">Lv.${lv}</span><span class="sk-cd${ready ? ' hidden' : ''}">${cd.toFixed(1)}</span>`;
+    }
+    const autoBtn = $('autoSkillBtn');
+    if (autoBtn) { autoBtn.textContent = `자동: ${s.autoSkill ? 'ON' : 'OFF'}`; autoBtn.classList.toggle('on', s.autoSkill); }
+  }
+
+  function renderPets() {
+    const grid = $('petGrid'), countEl = $('petCount'); if (!grid || !countEl) return;
+    const ownedIds = Object.keys(s.ownedPets).filter(id => PET_MAP[id]);
+    countEl.textContent = `보유 ${ownedIds.length} / ${PETS.length} · 중복 획득 시 레벨업 & 보유효과 강화`;
+    if ($('petMenuBadge')) $('petMenuBadge').textContent = `보유 ${ownedIds.length} / ${PETS.length}`;
+    grid.innerHTML = '';
+    for (const pet of PETS) {
+      const lv = s.ownedPets[pet.id] || 0, has = lv > 0, eq = s.equippedPet === pet.id;
+      const btn = document.createElement('button');
+      btn.type = 'button'; btn.className = `pet-item${eq ? ' equipped' : ''}${has ? '' : ' locked'}`; btn.disabled = !has;
+      const thumb = document.createElement('span'); thumb.className = 'pet-thumb';
+      const img = document.createElement('img'); img.src = `assets/pet-${pet.id}.png`; img.alt = has ? pet.name : '미보유 펫'; thumb.appendChild(img);
+      const title = document.createElement('b'); title.textContent = has ? `${pet.name} Lv.${lv}` : '미보유 펫';
+      const desc = document.createElement('small'); desc.textContent = pet.desc(Math.max(1, lv));
+      const own = document.createElement('span'); own.className = 'own-effect'; own.textContent = pet.ownDesc(Math.max(1, lv));
+      const badge = document.createElement('span'); badge.className = 'skin-badge';
+      if (eq) { badge.classList.add('equipped-tag'); badge.textContent = '동행 중'; }
+      else { if (pet.rarity === 'rare') badge.classList.add('rare'); if (pet.rarity === 'legend') badge.classList.add('legend'); badge.textContent = has ? `${pet.rarityLabel} · 장착하기` : pet.rarityLabel; }
+      btn.append(thumb, title, desc, own, badge);
+      if (has) btn.onclick = () => {
+        s.equippedPet = eq ? null : pet.id;
+        s.playerHp = Math.min(effStats().hp, s.playerHp);
+        emitPetChange(); save();
+        showToast(eq ? `'${pet.name}' 동행을 해제했어요.` : `🐾 '${pet.name}' 펫과 함께합니다!`);
+      };
+      grid.appendChild(btn);
+    }
+  }
+
+  function renderSkills() {
+    const grid = $('skillGrid'), countEl = $('skillCount'); if (!grid || !countEl) return;
+    const ownedIds = Object.keys(s.ownedSkills).filter(id => SKILL_MAP[id]);
+    countEl.textContent = `보유 ${ownedIds.length} / ${SKILLS.length} · 중복 획득 시 레벨업 & 보유효과 강화`;
+    if ($('skillMenuBadge')) $('skillMenuBadge').textContent = `보유 ${ownedIds.length} / ${SKILLS.length}`;
+    grid.innerHTML = '';
+    for (const sk of SKILLS) {
+      const lv = s.ownedSkills[sk.id] || 0, has = lv > 0, slotIdx = s.equippedSkills.indexOf(sk.id), eq = slotIdx !== -1;
+      const btn = document.createElement('button');
+      btn.type = 'button'; btn.className = `skill-item${eq ? ' equipped' : ''}${has ? '' : ' locked'}`; btn.disabled = !has;
+      const ico = document.createElement('span'); ico.className = 'skill-icon'; ico.textContent = has ? sk.icon : '🔒';
+      const title = document.createElement('b'); title.textContent = has ? `${sk.name} Lv.${lv}` : sk.name;
+      const desc = document.createElement('small'); desc.textContent = `${sk.desc(Math.max(1, lv))} · ${sk.cd.toFixed(1)}초`;
+      const own = document.createElement('span'); own.className = 'own-effect'; own.textContent = sk.ownDesc(Math.max(1, lv));
+      const badge = document.createElement('span'); badge.className = 'skin-badge';
+      if (eq) { badge.classList.add('equipped-tag'); badge.textContent = `슬롯 ${slotIdx + 1} 장착`; }
+      else { if (sk.rarity === 'rare') badge.classList.add('rare'); if (sk.rarity === 'legend') badge.classList.add('legend'); badge.textContent = has ? `${sk.rarityLabel} · 장착하기` : sk.rarityLabel; }
+      btn.append(ico, title, desc, own, badge);
+      if (has) btn.onclick = () => toggleEquipSkill(sk.id);
+      grid.appendChild(btn);
+    }
+    renderSkillSlots();
+  }
+
+  function toggleEquipSkill(skillId) {
+    const idx = s.equippedSkills.indexOf(skillId), sk = SKILL_MAP[skillId];
+    if (idx !== -1) { s.equippedSkills[idx] = null; save(); showToast(`'${sk.name}' 해제`); return; }
+    const emptyIdx = s.equippedSkills.indexOf(null);
+    if (emptyIdx === -1) { showToast('슬롯 3개가 가득 찼어요!'); return; }
+    s.equippedSkills[emptyIdx] = skillId; save(); showToast(`'${sk.name}' 슬롯 ${emptyIdx + 1} 장착!`);
+  }
+
+  function renderSkins() {
+    const grid = $('skinGrid'), countEl = $('skinCount'); if (!grid || !countEl) return;
+    const ownedCount = SKINS.filter(sk => (s.skinLevels[sk.id] || 0) > 0).length;
+    countEl.textContent = `보유 ${ownedCount} / ${SKINS.length} · 중복 획득 시 레벨업 & 보유효과 강화`;
+    if ($('skinMenuBadge')) $('skinMenuBadge').textContent = `보유 ${ownedCount} / ${SKINS.length}`;
+    grid.innerHTML = '';
+    for (const skin of SKINS) {
+      const lv = s.skinLevels[skin.id] || 0, has = lv > 0, eq = s.equippedSkin === skin.id;
+      const btn = document.createElement('button');
+      btn.type = 'button'; btn.className = `skin-item${eq ? ' equipped' : ''}${has ? '' : ' locked'}`; btn.disabled = !has;
+      const swatch = document.createElement('span'); swatch.className = 'skin-swatch';
+      const img = document.createElement('img'); img.src = `assets/hero-${skin.id}.png`; img.alt = has ? skin.name : '미보유 스킨'; swatch.appendChild(img);
+      const title = document.createElement('b'); title.textContent = has ? `${skin.name} Lv.${lv}` : '미보유 스킨';
+      const own = document.createElement('span'); own.className = 'own-effect'; own.textContent = skin.ownDesc(Math.max(1, lv));
+      const badge = document.createElement('span'); badge.className = 'skin-badge';
+      if (eq) { badge.classList.add('equipped-tag'); badge.textContent = '착용 중'; }
+      else { if (skin.rarity === 'rare') badge.classList.add('rare'); if (skin.rarity === 'legend') badge.classList.add('legend'); badge.textContent = has ? `${skin.rarityLabel} · 입기` : skin.rarityLabel; }
+      btn.append(swatch, title, own, badge);
+      if (has) btn.onclick = () => { if (eq) return; s.equippedSkin = skin.id; emitSkinChange(); save(); showToast(`'${skin.name}' 스킨 착용!`); };
+      grid.appendChild(btn);
+    }
+  }
+
+  function render() {
+    const es = effStats(), theme = getTheme(s.stage);
+    $('gold').textContent = fmt(s.gold); $('gem').textContent = s.gem;
+    $('atk').textContent = es.atk; $('hp').textContent = es.hp; $('def').textContent = es.def; $('regen').textContent = es.regen;
+    $('crit').textContent = es.crit.toFixed(1) + '%';
+    $('heroLevel').textContent = 'Lv. ' + s.level;
+    if ($('statMenuBadge')) $('statMenuBadge').textContent = 'Lv. ' + s.level;
+    $('dps').textContent = es.atk;
+
+    const eqPet = getEquippedPet();
+    if ($('petBonusLine')) {
+      $('petBonusLine').textContent = eqPet ? `🐾 ${eqPet.name} Lv.${s.ownedPets[eqPet.id]} 적용: ${eqPet.desc(s.ownedPets[eqPet.id])}` : '현재 동행 중인 펫 보너스 없음';
+    }
+    if ($('collectionBonusLine')) {
+      const c = es.collection;
+      const parts = [];
+      if (c.atk > 0) parts.push(`공 +${c.atk}`);
+      if (c.hp > 0) parts.push(`체 +${c.hp}`);
+      if (c.crit > 0) parts.push(`치명 +${c.crit.toFixed(1)}%`);
+      if (c.def > 0) parts.push(`방 +${c.def}`);
+      if (c.regen > 0) parts.push(`회복 +${c.regen}`);
+      if (c.goldPct > 0) parts.push(`골드 +${c.goldPct}%`);
+      $('collectionBonusLine').textContent = parts.length ? `✨ 보유효과 합계: ${parts.join(' · ')}` : '';
+    }
+    if ($('heroTitle')) $('heroTitle').textContent = getEquippedSkin().name;
+
+    const alive = getLivingEnemies();
+    const tgt = getPrimaryTarget() || (s.enemies && s.enemies[0]);
+    const curHp = tgt ? Math.max(0, Math.ceil(tgt.hp)) : 0;
+    const maxHp = tgt ? Math.max(1, tgt.maxHp) : 1;
+    s.enemy = curHp; s.maxEnemy = maxHp;
+
+    $('enemyHpText').textContent = `${curHp} / ${maxHp}`;
+    $('enemyHp').style.width = (curHp / maxHp) * 100 + '%';
+    $('playerHpText').textContent = `${Math.ceil(s.playerHp)} / ${es.hp}`;
+    $('playerHp').style.width = Math.max(0, (s.playerHp / es.hp) * 100) + '%';
+
+    const sub = Math.max(1, Math.min(MAX_SUB_STAGE, s.subStage || 1));
+    const stageLabel = `${s.stage}-${sub}`;
+    const stageTag = s.bossActive ? 'BOSS!' : s.repeatStage ? '반복' : '';
+    $('stageName').textContent = `${stageLabel} · ${theme.name}${stageTag ? ` (${stageTag})` : ''}`;
+
+    const baseName = tgt ? tgt.name : names[s.monsterIndex % 4];
+    const extraCount = Math.max(0, alive.length - 1);
+    const labelName = tgt && tgt.isBoss ? `👑 [보스] ${baseName}` : baseName;
+    document.querySelector('.enemy-hud>span').textContent = extraCount > 0 ? `${labelName} 외 ${extraCount}` : labelName;
+    const enemyBar = document.querySelector('.bar.enemy'); if (enemyBar) enemyBar.classList.toggle('is-boss', Boolean(tgt && tgt.isBoss));
+
+    const gemAmt = bossGemReward(s.stage), bossBar = $('bossQuestBar'), bossPill = $('bossRewardText');
+    if (bossBar) bossBar.classList.toggle('is-boss', s.bossActive);
+    if (s.bossActive) {
+      $('killsText').textContent = `👑 ${s.stage}-${MAX_SUB_STAGE} 보스 라운드! (남은 적 ${alive.length}마리)`;
+      $('questProgress').style.width = '100%';
+      if (bossPill) { bossPill.textContent = `${s.stage}-${MAX_SUB_STAGE} 보스 클리어 시 💎 ${gemAmt} 자동 지급`; bossPill.classList.add('active'); }
+    } else {
+      $('killsText').textContent = `${stageLabel} / ${s.stage}-${MAX_SUB_STAGE}`;
+      $('questProgress').style.width = Math.min((sub / MAX_SUB_STAGE) * 100, 100) + '%';
+      if (bossPill) { bossPill.textContent = `${s.stage}-${MAX_SUB_STAGE} 보스 클리어 시 💎 ${gemAmt} 자동 지급`; bossPill.classList.remove('active'); }
+    }
+
+    if ($('previousStage')) $('previousStage').disabled = s.stage <= 1;
+    if ($('nextStage')) $('nextStage').disabled = s.stage >= s.maxStage;
+    if ($('repeatStage')) { $('repeatStage').textContent = `↻ 반복: ${s.repeatStage ? 'ON' : 'OFF'}`; $('repeatStage').classList.toggle('on', s.repeatStage); }
+
+    if ($('upMult1')) $('upMult1').classList.toggle('active', upMult === 1);
+    if ($('upMult10')) $('upMult10').classList.toggle('active', upMult === 10);
+
+    const upMeta = {
+      wand: n => `공격력 +${3 * n}`,
+      robe: n => `체력 +${20 * n}`,
+      book: n => (s.crit >= 45 ? '최대치 도달' : `치명타 +${n}회`),
+      shield: n => `방어력 +${n}`,
+      herb: n => `초당 회복 +${n}`
+    };
+    for (const k of Object.keys(s.costs)) {
+      const batch = calcUpgradeBatch(k, upMult);
+      const costEl = $(k + 'Cost');
+      if (costEl) costEl.textContent = batch.steps > 0 ? `🪙 ${fmt(batch.cost)}${batch.steps > 1 ? ` (×${batch.steps})` : ''}` : 'MAX';
+      const descEl = $(k + 'Desc');
+      if (descEl && upMeta[k]) descEl.textContent = upMeta[k](Math.max(1, batch.steps));
+      const upBtn = document.querySelector(`.upgrade[data-upgrade="${k}"]`);
+      if (upBtn) upBtn.disabled = batch.steps === 0 || s.gold < batch.cost;
+    }
+    renderPets(); renderSkills(); renderSkins();
+  }
+
+  function save() { render(); localStorage.setItem('rpg-make-save', JSON.stringify(s)); }
+
+  function spawn(reset, forceBoss = false) {
+    s.dead = false; s.bossActive = Boolean(forceBoss); focusedUid = null;
+    s.monsterIndex = reset ? 0 : s.monsterIndex + 1;
+    s.enemies = buildWave(s.stage, s.bossActive);
+    s.playerHp = effStats().hp;
+    emitThemeChange();
+    save();
+    if (s.bossActive) showToast(`👑 ${s.stage}-${MAX_SUB_STAGE} 보스 + 호위대 등장! 클리어 시 💎 ${bossGemReward(s.stage)}`);
+    syncBattleCanvas(true);
+  }
+
+  function changeStage(nextStage) {
+    const clamped = Math.max(1, Math.min(s.maxStage, nextStage));
+    if (clamped === s.stage) return;
+    s.stage = clamped; s.subStage = 1; s.bossActive = false;
+    spawn(true, false);
+    showToast(`${s.stage}-1 · ${getTheme(s.stage).name} 이동!`);
+  }
+
+  function checkWaveCleared() {
+    if (getLivingEnemies().length > 0) return;
+    s.dead = true; s.kills++; focusedUid = null;
+    const mult = effStats().goldMult;
+    const baseGold = Math.round((34 + s.stage * 9) * mult);
+    if (s.bossActive) {
+      const goldGain = baseGold * 3, gemGain = bossGemReward(s.stage);
+      s.gold += goldGain; s.gem += gemGain; s.subStage = 1; s.bossActive = false;
+      if (!s.repeatStage) {
+        s.stage++; s.maxStage = Math.max(s.maxStage, s.stage);
+        showToast(`👑 보스 라운드 클리어! 💎 +${gemGain} · 🪙 +${goldGain} · ${s.stage}-1 진입!`);
+      } else {
+        showToast(`👑 보스 라운드 클리어! 💎 +${gemGain} · 🪙 +${goldGain} (${s.stage}-1 반복)`);
+      }
+      setTimeout(() => spawn(false, false), 1150);
+      return;
+    }
+    s.gold += baseGold;
+    s.subStage = Math.min(MAX_SUB_STAGE, (s.subStage || 1) + 1);
+    const nextIsBoss = s.subStage >= MAX_SUB_STAGE;
+    setTimeout(() => spawn(nextIsBoss, nextIsBoss), 900);
+  }
+
+  function hit() {
+    if (s.dead) return;
+    const target = getPrimaryTarget();
+    if (!target) return;
+    const es = effStats();
+    let d = es.atk * (0.9 + Math.random() * 0.2);
+    const crit = Math.random() * 100 < es.crit;
+    if (crit) d *= 1.75;
+    const dmg = Math.ceil(d);
+    target.hp = Math.max(0, target.hp - dmg);
+    const dead = target.hp <= 0;
+    if (dead) {
+      target.dead = true;
+      if (focusedUid === target.uid) focusedUid = null;
+    }
+    dispatchEvent(new CustomEvent('battleHit', { detail: { uid: target.uid, damage: dmg, crit, dead } }));
+    checkWaveCleared();
+    syncBattleCanvas(false);
+    save();
+  }
+
+  function castSkill(skillId, isAuto = false) {
+    const sk = SKILL_MAP[skillId]; if (!sk || s.dead) return;
+    const lv = s.ownedSkills[skillId] || 0; if (!lv) return;
+    if ((skillCooldowns[skillId] || 0) > 0.01) return;
+    const es = effStats();
+    if (isAuto && sk.kind === 'heal' && s.playerHp >= es.hp * 0.85) return;
+    const targets = resolveTargets(sk.target, sk.maxTargets);
+    if (sk.kind === 'damage' && !targets.length) return;
+
+    skillCooldowns[skillId] = sk.cd;
+    let healAmount = 0;
+    const hits = [];
+
+    if (sk.healRatio > 0) {
+      const ratio = sk.healRatio + (lv - 1) * (sk.kind === 'heal' ? 0.04 : 0.05);
+      healAmount = Math.ceil(es.hp * ratio);
+      s.playerHp = Math.min(es.hp, s.playerHp + healAmount);
+    }
+
+    if (sk.mult > 0) {
+      for (const t of targets) {
+        let d = es.atk * (sk.mult + (lv - 1) * sk.mult * 0.12) * (0.95 + Math.random() * 0.1);
+        const crit = Math.random() * 100 < es.crit + 10;
+        if (crit) d *= 1.75;
+        const dmg = Math.ceil(d);
+        t.hp = Math.max(0, t.hp - dmg);
+        const dead = t.hp <= 0;
+        if (dead) {
+          t.dead = true;
+          if (focusedUid === t.uid) focusedUid = null;
+        }
+        hits.push({ uid: t.uid, damage: dmg, crit, dead });
+      }
+    }
+
+    showSkillPop(`${sk.icon} ${sk.name}!`, sk.color);
+    dispatchEvent(new CustomEvent('skillCast', { detail: { id: sk.id, color: sk.color, heal: healAmount, hits } }));
+    checkWaveCleared();
+    syncBattleCanvas(false);
+    save();
+  }
+
+  function tickEnemyAttacks(dt) {
+    if (s.dead) return;
+    const alive = getLivingEnemies();
+    if (!alive.length) return;
+    const es = effStats();
+    let changed = false;
+
+    for (const en of alive) {
+      en.atkTimer -= dt;
+      if (en.atkTimer > 0) continue;
+      en.atkTimer = en.atkInterval;
+      const dmg = Math.max(1, Math.round(en.atk) - es.def);
+      s.playerHp = Math.max(0, s.playerHp - dmg);
+      changed = true;
+      dispatchEvent(new CustomEvent('enemyAttack', { detail: { uid: en.uid, damage: dmg, isBoss: Boolean(en.isBoss) } }));
+      if (!s.playerHp) {
+        s.dead = true;
+        if (s.bossActive) { s.bossActive = false; s.subStage = MAX_SUB_STAGE - 1; showToast(`보스 라운드 실패! ${s.stage}-${s.subStage}에서 정비 후 재도전합니다.`); }
+        else showToast(`쓰러졌어요! ${s.stage}-${s.subStage}에서 다시 도전합니다.`);
+        setTimeout(() => spawn(true, false), 1200);
+        break;
+      }
+    }
+    if (changed) save();
+  }
+
+  function summonPet(count = 1) {
+    const cost = 10 * count;
+    if (s.gem < cost) { showToast(`보석이 부족해요! (💎 ${cost} 필요)`); return; }
+    s.gem -= cost;
+    const rollOne = () => {
+      const r = Math.random();
+      if (r < 0.2) return { tier: 'miss', ico: '💨', label: '꽝', sub: '빈 알' };
+      const tier = r < 0.7 ? 'common' : r < 0.92 ? 'rare' : 'legend';
+      const pet = pickRandom(PET_POOL[tier]), prev = s.ownedPets[pet.id] || 0, next = prev + 1;
+      s.ownedPets[pet.id] = next;
+      if (prev === 0 && !s.equippedPet) { s.equippedPet = pet.id; emitPetChange(); }
+      return { tier, pet, prev, next, img: `assets/pet-${pet.id}.png`, label: pet.name, sub: prev === 0 ? 'NEW' : `Lv.${next}` };
+    };
+    if (count === 1) {
+      const res = rollOne();
+      if (res.tier === 'miss') {
+        $('petSummonResult').textContent = '꽝! 빈 알이었어요... 다음 기회에!';
+        showGachaEffect('pet', 'miss', '꽝', '<span>💨</span>', '빈 알...', '아쉽지만 알이 부화하지 않았어요. 다음 기회에!');
+      } else {
+        const desc = res.prev === 0 ? `NEW! ${res.pet.desc(res.next)} · ${res.pet.ownDesc(res.next)}` : `Lv.${res.prev} → Lv.${res.next} 강화! (${res.pet.ownDesc(res.next)})`;
+        $('petSummonResult').textContent = `[${res.pet.rarityLabel}] ${res.pet.name} Lv.${res.next}`;
+        showGachaEffect('pet', res.tier, res.pet.rarityLabel, `<img src="${res.img}" alt="${res.pet.name}" />`, res.pet.name, desc);
+      }
+      save(); return;
+    }
+    const items = []; let top = 'miss', hits = 0, news = 0;
+    for (let i = 0; i < count; i++) {
+      const res = rollOne(); items.push(res);
+      if (RARITY_RANK[res.tier] > RARITY_RANK[top]) top = res.tier;
+      if (res.tier !== 'miss') { hits++; if (res.prev === 0) news++; }
+    }
+    $('petSummonResult').textContent = `10회 완료! 획득 ${hits} · 신규 ${news}`;
+    showGachaMultiEffect('pet', top, '펫 10회 결과', items, `펫 알 10회 개봉`, `획득 ${hits}개 · 신규 ${news}개 · 꽝 ${count - hits}개`);
+    save();
+  }
+
+  function summonSkill(count = 1) {
+    const cost = 10 * count;
+    if (s.gem < cost) { showToast(`보석이 부족해요! (💎 ${cost} 필요)`); return; }
+    s.gem -= cost;
+    const rollOne = () => {
+      const r = Math.random();
+      if (r < 0.2) return { tier: 'miss', ico: '💨', label: '꽝', sub: '백지' };
+      const tier = r < 0.7 ? 'common' : r < 0.92 ? 'rare' : 'legend';
+      const sk = pickRandom(SKILL_POOL[tier]), prev = s.ownedSkills[sk.id] || 0, next = prev + 1;
+      s.ownedSkills[sk.id] = next;
+      if (prev === 0) { const empty = s.equippedSkills.indexOf(null); if (empty !== -1) s.equippedSkills[empty] = sk.id; }
+      return { tier, sk, prev, next, ico: sk.icon, label: sk.name, sub: prev === 0 ? 'NEW' : `Lv.${next}` };
+    };
+    if (count === 1) {
+      const res = rollOne();
+      if (res.tier === 'miss') {
+        $('skillSummonResult').textContent = '꽝! 백지 주문서였어요... 다음 기회에!';
+        showGachaEffect('skill', 'miss', '꽝', '<span>💨</span>', '백지 주문서...', '아쉽지만 아무 주문도 적혀 있지 않았어요!');
+      } else {
+        const desc = res.prev === 0 ? `NEW! ${res.sk.desc(res.next)} · ${res.sk.ownDesc(res.next)}` : `Lv.${res.prev} → Lv.${res.next} 강화! (${res.sk.ownDesc(res.next)})`;
+        $('skillSummonResult').textContent = `[${res.sk.rarityLabel}] ${res.sk.icon} ${res.sk.name} Lv.${res.next}`;
+        showGachaEffect('skill', res.tier, res.sk.rarityLabel, `<span>${res.sk.icon}</span>`, res.sk.name, desc);
+      }
+      save(); return;
+    }
+    const items = []; let top = 'miss', hits = 0, news = 0;
+    for (let i = 0; i < count; i++) {
+      const res = rollOne(); items.push(res);
+      if (RARITY_RANK[res.tier] > RARITY_RANK[top]) top = res.tier;
+      if (res.tier !== 'miss') { hits++; if (res.prev === 0) news++; }
+    }
+    $('skillSummonResult').textContent = `10회 완료! 획득 ${hits} · 신규 ${news}`;
+    showGachaMultiEffect('skill', top, '스킬 10회 결과', items, `스킬 상자 10회 개봉`, `획득 ${hits}개 · 신규 ${news}개 · 꽝 ${count - hits}개`);
+    save();
+  }
+
+  function loot(count = 1) {
+    const cost = 10 * count;
+    if (s.gem < cost) { showToast(`보석이 부족해요! (💎 ${cost} 필요)`); return; }
+    s.gem -= cost;
+    const rollOne = () => {
+      const r = Math.random();
+      if (r < 0.55) return { tier: 'miss', ico: '💨', label: '꽝', sub: '빈 상자' };
+      const tier = r < 0.85 ? 'common' : r < 0.97 ? 'rare' : 'legend';
+      const skin = pickRandom(SKIN_POOL[tier]), prev = s.skinLevels[skin.id] || 0, next = prev + 1;
+      s.skinLevels[skin.id] = next;
+      if (!s.ownedSkins.includes(skin.id)) s.ownedSkins.push(skin.id);
+      let refund = 0;
+      if (prev === 0) {
+        if (count === 1 || !s.equippedSkin || s.equippedSkin === 'default') { s.equippedSkin = skin.id; emitSkinChange(); }
+      } else {
+        refund = DUPLICATE_REFUND[tier]; s.gold += refund;
+      }
+      return { tier, skin, prev, next, refund, img: `assets/hero-${skin.id}.png`, label: skin.name, sub: prev === 0 ? 'NEW' : `Lv.${next}` };
+    };
+    if (count === 1) {
+      const res = rollOne();
+      if (res.tier === 'miss') {
+        $('summonResult').textContent = '꽝! 빈 상자였어요... 다음 기회에!';
+        showGachaEffect('skin', 'miss', '꽝', '<span>💨</span>', '빈 상자...', '아쉽지만 다음 기회에 다시 도전해 보세요!');
+      } else if (res.prev === 0) {
+        $('summonResult').textContent = `[${res.skin.rarityLabel}] ${res.skin.name} 획득!`;
+        showGachaEffect('skin', res.tier, res.skin.rarityLabel, `<img src="${res.img}" alt="${res.skin.name}" />`, res.skin.name, `NEW! ${res.skin.ownDesc(res.next)} · 자동 착용 완료`);
+      } else {
+        $('summonResult').textContent = `중복! ${res.skin.name} Lv.${res.next} (+🪙${res.refund})`;
+        showGachaEffect('skin', res.tier, `레벨업 · ${res.skin.rarityLabel}`, `<img src="${res.img}" alt="${res.skin.name}" />`, res.skin.name, `Lv.${res.prev} → Lv.${res.next} 강화! (${res.skin.ownDesc(res.next)}) · 🪙 +${res.refund}`);
+      }
+      save(); return;
+    }
+    const items = []; let top = 'miss', hits = 0, news = 0, totalRefund = 0;
+    for (let i = 0; i < count; i++) {
+      const res = rollOne(); items.push(res);
+      if (RARITY_RANK[res.tier] > RARITY_RANK[top]) top = res.tier;
+      if (res.tier !== 'miss') { hits++; if (res.prev === 0) news++; else totalRefund += res.refund; }
+    }
+    $('summonResult').textContent = `10회 완료! 획득 ${hits} · 신규 ${news}${totalRefund ? ` (+🪙${totalRefund})` : ''}`;
+    showGachaMultiEffect('skin', top, '스킨 10회 결과', items, `스킨 상자 10회 개봉`, `획득 ${hits}개 · 신규 ${news}개${totalRefund ? ` · 중복 환급 🪙 +${totalRefund}` : ''}`);
+    save();
+  }
+
+  addEventListener('selectTarget', ({ detail }) => {
+    if (!detail) return;
+    const found = getLivingEnemies().find(e => e.uid === detail.uid);
+    if (found) {
+      focusedUid = found.uid;
+      syncBattleCanvas(false);
+      render();
+      showToast(`🎯 ${found.name} 집중 타겟 지정!`);
+    }
+  });
+
+  try {
+    const v = JSON.parse(localStorage.getItem('rpg-make-save'));
+    if (v) s = { ...s, ...v, costs: { ...s.costs, ...v.costs } };
+    s.stage = Math.max(1, Number(s.stage) || 1);
+    s.maxStage = Math.max(s.stage, Number(s.maxStage) || s.stage);
+    s.subStage = Number(s.subStage);
+    if (!Number.isFinite(s.subStage) || s.subStage < 1) {
+      const legacy = Number(v && (v.roundKills ?? v.stageKills)) || 0;
+      s.subStage = Math.min(MAX_SUB_STAGE, Math.max(1, Math.floor(legacy / 2) + 1));
+    } else {
+      s.subStage = Math.min(MAX_SUB_STAGE, Math.max(1, Math.floor(s.subStage)));
+    }
+    s.bossActive = s.subStage >= MAX_SUB_STAGE;
+    s.repeatStage = Boolean(s.repeatStage);
+
+    s.ownedSkins = Array.isArray(s.ownedSkins) ? Array.from(new Set(['default', ...s.ownedSkins.filter(id => SKIN_MAP[id])])) : ['default'];
+    s.skinLevels = s.skinLevels && typeof s.skinLevels === 'object' ? s.skinLevels : {};
+    for (const id of s.ownedSkins) {
+      if (!s.skinLevels[id] || s.skinLevels[id] < 1) s.skinLevels[id] = 1;
+    }
+    for (const k of Object.keys(s.skinLevels)) {
+      if (!SKIN_MAP[k] || !(s.skinLevels[k] > 0)) delete s.skinLevels[k];
+    }
+    if (!s.skinLevels.default) s.skinLevels.default = 1;
+    if (!s.skinLevels[s.equippedSkin]) s.equippedSkin = 'default';
+
+    s.ownedPets = s.ownedPets && typeof s.ownedPets === 'object' ? s.ownedPets : {};
+    for (const k of Object.keys(s.ownedPets)) { if (!PET_MAP[k] || !(s.ownedPets[k] > 0)) delete s.ownedPets[k]; }
+    if (!s.ownedPets[s.equippedPet]) s.equippedPet = null;
+
+    s.ownedSkills = s.ownedSkills && typeof s.ownedSkills === 'object' ? s.ownedSkills : {};
+    for (const k of Object.keys(s.ownedSkills)) { if (!SKILL_MAP[k] || !(s.ownedSkills[k] > 0)) delete s.ownedSkills[k]; }
+    if (!Array.isArray(s.equippedSkills) || s.equippedSkills.length !== 3) s.equippedSkills = [null, null, null];
+    s.equippedSkills = s.equippedSkills.map(id => (id && s.ownedSkills[id] ? id : null));
+    s.autoSkill = s.autoSkill !== false;
+    s.crit = Math.min(45, Number(s.crit) || 3);
+
+    if (!Array.isArray(s.enemies) || !s.enemies.length || s.dead) {
+      s.dead = false;
+      s.enemies = buildWave(s.stage, s.bossActive);
+      s.playerHp = effStats().hp;
+    } else {
+      s.enemies.forEach((e, idx) => {
+        ensureEnemyCombatFields(e, idx);
+        if (typeof e.uid === 'number' && e.uid >= nextEnemyUid) nextEnemyUid = e.uid + 1;
+      });
+      if (!getLivingEnemies().length) {
+        s.dead = false;
+        s.enemies = buildWave(s.stage, s.bossActive);
+      }
+    }
+  } catch {
+    s.skinLevels = { default: 1 };
+    s.enemies = buildWave(s.stage, s.bossActive);
+  }
+
+  emitSkinChange(); emitPetChange(); emitThemeChange();
+  syncBattleCanvas(true);
+
+  setInterval(hit, 1000);
+  setInterval(() => tickEnemyAttacks(0.1), 100);
+  setInterval(() => {
+    const es = effStats();
+    if (!s.dead && s.playerHp < es.hp) { s.playerHp = Math.min(es.hp, s.playerHp + es.regen); save(); }
+  }, 1000);
+  setInterval(() => {
+    for (const id of Object.keys(skillCooldowns)) skillCooldowns[id] = Math.max(0, skillCooldowns[id] - 0.1);
+    if (s.autoSkill && !s.dead) {
+      for (const id of s.equippedSkills) {
+        if (id && (skillCooldowns[id] || 0) <= 0.01) { castSkill(id, true); break; }
+      }
+    }
+    renderSkillSlots();
+  }, 100);
+
+  document.querySelectorAll('.upgrade').forEach(b => b.onclick = () => {
+    const t = b.dataset.upgrade;
+    const batch = calcUpgradeBatch(t, upMult);
+    if (batch.steps === 0 || s.gold < batch.cost) return;
+    s.gold -= batch.cost;
+    s.costs[t] = batch.nextUnitCost;
+    for (let i = 0; i < batch.steps; i++) {
+      if (t === 'wand') s.atk += 3;
+      if (t === 'robe') { s.hp += 20; s.playerHp += 20; }
+      if (t === 'book') s.crit = Math.min(45, s.crit + Math.max(0.35, 1.15 * (1 - s.crit / 50)));
+      if (t === 'shield') s.def += 1;
+      if (t === 'herb') s.regen += 1;
+    }
+    s.level += batch.steps;
+    save();
+  });
+
+  if ($('upMult1')) $('upMult1').onclick = () => { upMult = 1; render(); };
+  if ($('upMult10')) $('upMult10').onclick = () => { upMult = 10; render(); };
+
+  for (let i = 0; i < 3; i++) {
+    const btn = $('skillSlot' + i);
+    if (btn) btn.onclick = () => { const id = s.equippedSkills[i]; if (id) castSkill(id, false); };
+  }
+  if ($('autoSkillBtn')) $('autoSkillBtn').onclick = () => { s.autoSkill = !s.autoSkill; save(); showToast(`자동 스킬 ${s.autoSkill ? 'ON' : 'OFF'}`); };
+  if ($('previousStage')) $('previousStage').onclick = () => changeStage(s.stage - 1);
+  if ($('nextStage')) $('nextStage').onclick = () => changeStage(s.stage + 1);
+  if ($('repeatStage')) $('repeatStage').onclick = () => { s.repeatStage = !s.repeatStage; save(); showToast(`반복 사냥 ${s.repeatStage ? 'ON' : 'OFF'}`); };
+  if ($('petSummon')) $('petSummon').onclick = () => summonPet(1);
+  if ($('petSummon10')) $('petSummon10').onclick = () => summonPet(10);
+  if ($('skillSummon')) $('skillSummon').onclick = () => summonSkill(1);
+  if ($('skillSummon10')) $('skillSummon10').onclick = () => summonSkill(10);
+  $('summon').onclick = () => loot(1);
+  if ($('summon10')) $('summon10').onclick = () => loot(10);
+
+  function openModal(id) { const el = $(id); if (!el) return; el.classList.remove('hidden'); document.body.classList.add('modal-open'); }
+  function closeModal(id) { const el = $(id); if (!el) return; el.classList.add('hidden'); if (!document.querySelector('.modal-backdrop:not(.hidden)')) document.body.classList.remove('modal-open'); }
+
+  if ($('openStatModal')) $('openStatModal').onclick = () => openModal('statModal');
+  if ($('openPetModal')) $('openPetModal').onclick = () => openModal('petModal');
+  if ($('openSkillModal')) $('openSkillModal').onclick = () => openModal('skillModal');
+  if ($('openSkinModal')) $('openSkinModal').onclick = () => openModal('skinModal');
+  if ($('gachaCloseBtn')) $('gachaCloseBtn').onclick = () => closeModal('gachaModal');
+  if ($('gachaAgainBtn')) $('gachaAgainBtn').onclick = () => {
+    const cnt = lastGachaCount === 10 ? 10 : 1;
+    if (lastGachaType === 'pet') summonPet(cnt);
+    else if (lastGachaType === 'skill') summonSkill(cnt);
+    else loot(cnt);
+  };
+  document.querySelectorAll('.modal-close').forEach(btn => btn.onclick = () => closeModal(btn.dataset.close));
+  document.querySelectorAll('.modal-backdrop').forEach(b => b.onclick = e => { if (e.target === b) closeModal(b.id); });
+  addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.modal-backdrop:not(.hidden)').forEach(m => closeModal(m.id)); });
+
+  save();
+})();
