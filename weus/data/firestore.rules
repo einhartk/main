@@ -1,0 +1,59 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /guestbook/{entryId} {
+      allow read: if !resource.data.keys().hasAny(['isSecret']) || resource.data.isSecret == false
+        || (request.auth != null && (request.auth.uid == resource.data.profileUid || request.auth.uid == resource.data.uid));
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['message', 'messageHtml', 'uid', 'profileUid', 'profileDisplayName', 'isSecret', 'displayName', 'photoURL', 'createdAt', 'parentId', 'likedBy', 'likeCount'])
+        && request.resource.data.message is string
+        && request.resource.data.message.size() > 0
+        && request.resource.data.message.size() <= 300
+        && (!request.resource.data.keys().hasAny(['messageHtml']) || (request.resource.data.messageHtml is string && request.resource.data.messageHtml.size() <= 900000))
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() <= 120
+        && request.resource.data.photoURL is string
+        && request.resource.data.photoURL.size() <= 2048
+        && (!request.resource.data.keys().hasAny(['profileUid']) || (request.resource.data.profileUid is string && request.resource.data.profileUid.size() <= 128))
+        && (!request.resource.data.keys().hasAny(['profileDisplayName']) || (request.resource.data.profileDisplayName is string && request.resource.data.profileDisplayName.size() <= 120))
+        && (!request.resource.data.keys().hasAny(['isSecret']) || request.resource.data.isSecret is bool)
+        && request.resource.data.createdAt is timestamp;
+      allow update: if request.auth != null && request.resource.data.uid == resource.data.uid
+        && (resource.data.uid == request.auth.uid
+          || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likedBy', 'likeCount']));
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+    match /users/{userId} {
+      allow read: if true;
+      allow create, update: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['displayName', 'photoURL', 'avatarData', 'bio', 'noteTitle', 'note', 'theme', 'accent', 'lastSeenAt', 'updatedAt'])
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() <= 120
+        && request.resource.data.photoURL is string
+        && request.resource.data.photoURL.size() <= 2048
+        && request.resource.data.get('avatarData', '') is string
+        && request.resource.data.get('avatarData', '').size() <= 500000
+        && request.resource.data.get('bio', '') is string
+        && request.resource.data.get('bio', '').size() <= 120
+        && request.resource.data.get('noteTitle', '') is string
+        && request.resource.data.get('noteTitle', '').size() <= 40
+        && request.resource.data.get('note', '') is string
+        && request.resource.data.get('note', '').size() <= 500;
+      allow delete: if false;
+    }
+    match /profileVisits/{profileUid}/visitors/{visitorId} {
+      allow read: if true;
+      allow create, update: if request.auth != null
+        && request.resource.data.visitorUid == request.auth.uid
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() <= 120
+        && request.resource.data.photoURL is string
+        && request.resource.data.photoURL.size() <= 2048
+        && request.resource.data.dateKey is string
+        && request.resource.data.visitedAt is timestamp;
+      allow delete: if false;
+    }
+  }
+}

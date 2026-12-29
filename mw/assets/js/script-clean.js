@@ -1,5 +1,11 @@
 const { createApp, markRaw } = Vue;
 const VueDraggableNext = window.vuedraggable;
+// Resolve templates from this script's location so the app also works when
+// GitHub Pages is published under a repository subpath.
+const templateBaseUrl = new URL(
+  '../../templates/',
+  document.currentScript?.src || window.location.href
+);
 
 // Function to validate HTML tags
 function validateHTML(html) {
@@ -145,7 +151,9 @@ function cleanHtml(html) {
 // Function to load template from file
 async function loadTemplate(templateName) {
   try {
-    const response = await fetch(`/mw/templates/${templateName.toLowerCase()}.html`);
+    const response = await fetch(
+      new URL(`${templateName.toLowerCase()}.html`, templateBaseUrl)
+    );
     if (!response.ok) {
       console.error(`Failed to load template ${templateName}: ${response.status} ${response.statusText}`);
       return null;

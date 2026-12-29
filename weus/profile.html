@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>개인 홈피 — weus</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Gowun+Dodum&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/profile.css" />
+  <link rel="stylesheet" href="./css/modern.css" />
+  <link rel="stylesheet" href="./css/avatar.css" />
+  <link rel="stylesheet" href="./css/visitors.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/summernote@0.8.20/dist/summernote-lite.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/jquery@3.6.4/dist/jquery.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/summernote@0.8.20/dist/summernote-lite.min.js"></script>
+  <script type="module" src="./js/profile.js"></script>
+</head>
+<body>
+  <main class="profile-shell">
+    <header class="profile-top"><a class="wordmark" href="./index.html">weus<span>.</span></a><div class="profile-actions"><a class="back-link" href="./index.html">← 모두의 이야기로</a><button class="profile-login" id="profileLogin">Google로 로그인</button></div></header>
+    <section class="profile-card">
+      <div class="profile-cover"><span>MY LITTLE HOME</span><span class="cover-flower">✿</span></div>
+      <div class="profile-intro"><div class="large-avatar" id="avatar">☺</div><div class="intro-copy"><div class="eyebrow">A LITTLE PLACE FOR ME</div><h1 id="displayName">홈피를 불러오는 중이에요</h1><p id="bio">오늘의 마음을 천천히 적어둘게요.</p><span class="joined" id="joined">weus friend</span></div><button class="edit-button" id="editButton" hidden>소개 수정</button></div>
+      <div class="profile-nav"><a class="active" href="#home">홈</a><a href="#guestbook">방명록 <strong id="guestCount">0</strong></a><a href="#diary">다이어리</a></div>
+    </section>
+    <section class="profile-grid" id="home">
+      <div class="profile-main"><article class="paper-section"><div class="section-label">TODAY'S NOTE <span>✳</span></div><h2 id="noteTitle">작은 하루의 기록</h2><p id="noteText">아직 공개된 소개글이 없어요. 이 홈피의 주인에게 따뜻한 인사를 남겨보세요.</p></article><article class="paper-section" id="guestbook"><div class="section-label">GUESTBOOK <span>♡</span></div><h2>다녀간 흔적</h2><div id="entries"><div class="loading">이야기를 불러오는 중이에요</div></div><div class="guest-form"><textarea id="messageInput" maxlength="300" placeholder="로그인하고 인사를 남겨보세요" disabled></textarea><div class="guest-options"><label><input type="checkbox" id="secretInput"> 비밀글</label><span id="notice"></span><button id="submitButton" disabled>인사 남기기 →</button></div></div></article></div>
+      <aside class="profile-side"><div class="side-card"><span class="side-icon">☼</span><strong>방문자</strong><b id="visitCount">—</b><small>오늘 <span id="todayVisitCount">—</span> · 전체 방문</small></div><div class="side-card recent-visitors"><strong>최근 방문자</strong><div id="recentVisitors"><small>아직 방문자가 없어요.</small></div></div><div class="side-card quote">“<span id="sideQuote">우리의 하루가 여기서 만나요.</span>”</div></aside>
+    </section>
+    <footer><span>weus · 서로의 하루가 머무는 곳</span><span>✿</span></footer>
+  </main>
+  <dialog id="editDialog"><form method="dialog" id="editForm"><button class="close" value="cancel" aria-label="닫기">×</button><div class="eyebrow">MY PROFILE</div><h2>나만의 홈피 꾸미기</h2><label>프로필 이미지<input type="file" id="avatarInput" accept="image/png,image/jpeg,image/webp" /></label><label>상태 메시지<textarea id="bioInput" maxlength="120"></textarea></label><label>오늘의 제목<input id="noteTitleInput" maxlength="40" /></label><label>오늘의 기록<textarea id="noteInput" maxlength="500"></textarea></label><div class="customize-row"><label>테마<select id="themeInput"><option value="lavender">라벤더</option><option value="mint">민트</option><option value="peach">피치</option></select></label><label>포인트 색상<input type="color" id="accentInput" value="#6558d3" /></label></div><button class="save-button" value="default">저장하기</button></form></dialog>
+  <dialog id="replyDialog"><form method="dialog" id="replyForm"><button class="close" value="cancel" aria-label="닫기">×</button><div class="eyebrow">REPLY</div><h2>답글 남기기</h2><textarea id="replyInput"></textarea><div class="reply-footer"><span id="replyNotice"></span><button class="save-button" id="replySubmit" value="default">답글 등록</button></div></form></dialog>
+</body>
+</html>

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Multi AI Agent Orchestra</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    textarea{border:0;outline:0;resize:none;width:100%;height:48px;padding:13px 0;font:500 15px/1.5 Manrope;color:var(--ink);background:transparent}
+    .control{margin-bottom:8px}.input-hint{margin:0 0 16px 14px;color:var(--muted);font-size:11px}.result-body{white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}
+    #runButton{flex:0 0 auto;min-width:190px;white-space:nowrap;color:#fff;background:#20283a;padding:14px 20px;line-height:1.4;text-align:center;opacity:1}#runButton:hover{background:#6256d9;color:#fff}#runButton:disabled{color:#fff;opacity:.72}
+    button.agent,button.agent:hover,button.agent:disabled{display:block;width:100%;background:#fff;color:var(--ink);font:400 13px Manrope,sans-serif;text-align:left;white-space:normal;opacity:1;transform:none;box-shadow:none}
+    button.agent:hover{background:#fafaff;border-color:#cfcaff;box-shadow:0 8px 20px #6b5be010}
+    button.agent .agent-title{color:var(--ink)}button.agent .agent-desc,button.agent .agent-output{color:var(--muted)}button.agent .status{color:#697287}button.agent.finished .status{color:#28866d}button.agent.active .status{color:#bf6840}
+    button.agent .progress{display:block;position:relative;width:100%;height:3px;min-width:0;margin:15px 0 7px;padding:0;border:0;border-radius:4px;background:#edf0f5;overflow:hidden;box-shadow:none}
+    button.agent .progress>span{display:block;position:absolute;inset:0 auto 0 0;width:0;max-width:100%;height:100%;padding:0;margin:0;border:0;border-radius:inherit;background:var(--violet);transition:width .8s}
+    button.agent.active .progress>span,button.agent.finished .progress>span{width:100%}
+    .dashboard{align-items:stretch}.dashboard>.panel{min-width:0}.result{min-height:340px}.result-body{flex:1;max-height:560px;overflow:auto}.stage{min-width:0}.agent{min-width:0;text-align:left;color:var(--ink);font-family:Manrope,sans-serif}.agent-title,.agent-desc{display:block}.agent-title{font-size:14px;font-weight:700;margin-top:15px}.agent-desc{font-size:11px;color:var(--muted);margin-top:4px}.agent-output{max-width:100%;overflow:hidden;text-overflow:ellipsis}.agent:disabled{opacity:1;cursor:default}.agent.finished{cursor:pointer}.agent.finished:hover{background:#fafaff;transform:translateY(-2px)}.events{min-width:0;overflow-wrap:anywhere}.event{max-width:100%;overflow-wrap:anywhere}.agent-dialog{width:min(620px,calc(100% - 32px));max-height:80vh;border:1px solid var(--line);border-radius:16px;padding:26px;background:#fff;color:var(--ink);box-shadow:0 24px 80px #171b2b33}.agent-dialog::backdrop{background:#15182a88;backdrop-filter:blur(3px)}.agent-dialog form{position:absolute;right:14px;top:10px}.agent-dialog .dialog-close{background:transparent;color:var(--muted);font-size:26px;padding:2px 8px}.agent-dialog h2{margin:12px 0;font-size:20px}.agent-dialog #dialogAnswer{white-space:pre-wrap;overflow:auto;max-height:58vh;font-size:14px;line-height:1.8;overflow-wrap:anywhere}
+    .api-settings{border:1px solid var(--line);border-radius:12px;background:#fff;margin:0 0 22px;padding:13px 16px;color:var(--muted);font-size:12px}.api-settings summary{cursor:pointer;color:var(--ink);font-weight:700}.api-settings summary span{font-weight:400;color:var(--muted);margin-left:8px}.api-fields{display:flex;gap:12px;margin-top:14px}.api-fields label{flex:1;font-size:11px;color:var(--muted)}.api-fields input{display:block;width:100%;margin-top:5px;border:1px solid var(--line);border-radius:7px;padding:8px;font:12px "DM Mono";color:var(--ink)}.api-settings p{font-size:11px;margin:12px 0 0}@media(max-width:580px){.api-fields{display:block}.api-fields label+label{display:block;margin-top:10px}}
+    .workspace-picker{margin:0 0 22px}.workspace-heading{display:flex;align-items:center;justify-content:space-between;gap:16px}.workspace-heading strong{margin-top:6px}.workspace-note{font-size:11px;color:var(--muted);line-height:1.6}.file-browser{display:flex;flex-wrap:wrap;gap:8px;max-height:220px;overflow:auto;margin-top:12px}.file-entry{border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:#f8f9fc;color:var(--ink);font:11px "DM Mono";cursor:pointer}.file-entry:hover,.file-entry.selected{border-color:var(--violet);background:#f0efff}.file-entry.directory{color:#6256d9}.file-placeholder{font-size:11px;color:var(--muted)}.selected-files{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}.selected-file{font-size:10px;background:#e9e6ff;color:#5146b7;padding:5px 8px;border-radius:6px}.workspace-picker #connectFolderButton{white-space:nowrap}.workspace-picker #connectFolderButton:hover{color:#fff}@media(max-width:580px){.workspace-heading{align-items:flex-start;flex-direction:column}.workspace-picker #connectFolderButton{width:100%}}
+    .agent-dialog #dialogAnswer p{margin:0 0 12px}.agent-dialog #dialogAnswer h1,.agent-dialog #dialogAnswer h2,.agent-dialog #dialogAnswer h3,.agent-dialog #dialogAnswer h4{font-size:16px;margin:18px 0 8px;letter-spacing:0}.agent-dialog #dialogAnswer ul,.agent-dialog #dialogAnswer ol{padding-left:24px;margin:8px 0 14px}.agent-dialog #dialogAnswer li{padding:2px 0}.agent-dialog #dialogAnswer strong{display:inline;font-size:inherit}.agent-dialog #dialogAnswer code{font:12px "DM Mono";background:#f0f1f6;padding:2px 5px;border-radius:4px}.agent-dialog #dialogAnswer pre{padding:14px;background:#20283a;color:#f7f8fc;border-radius:10px;overflow:auto;white-space:pre}.agent-dialog #dialogAnswer pre code{background:none;padding:0;color:inherit}
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="hero">
+      <div>
+        <p class="eyebrow"><span></span> MULTI AI AGENT ORCHESTRA</p>
+        <h1>하나의 목표,<br /><em>여러 개의 전문성.</em></h1>
+      </div>
+      <div class="hero-copy">AI 지휘자가 목표를 설계하고, 전문 에이전트들이 동시에 탐색·구축·검증한 뒤 하나의 신뢰도 높은 답으로 합성합니다.</div>
+    </header>
+
+    <form id="taskForm" class="control" aria-label="질문 작성">
+      <div class="prompt-wrap">
+        <span class="prompt-mark">›</span>
+        <textarea id="taskInput" placeholder="AI 오케스트라에게 질문하거나 해결할 과제를 작성하세요." aria-label="AI 에이전트에게 줄 질문" required></textarea>
+      </div>
+      <button id="runButton" type="submit"><span class="play">▶</span> AI 오케스트라 실행</button>
+    </form>
+    <p class="input-hint">예: “B2B SaaS의 온보딩 이탈률을 낮추는 30일 실행 계획을 만들어줘.”</p>
+    <details class="api-settings">
+      <summary>로컬 API 연결 설정 <span>개인 테스트용 · 저장하지 않음</span></summary>
+      <div class="api-fields">
+        <label>OpenAI API 키 <input id="apiKeyInput" type="password" autocomplete="off" placeholder="sk-..." /></label>
+        <label>모델 <input id="modelInput" value="gpt-6-luna" autocomplete="off" /></label>
+      </div>
+      <p>키를 입력하면 실제 OpenAI API를 호출합니다. 비워 두면 안전한 데모 모드로 실행됩니다.</p>
+    </details>
+
+    <details class="api-settings git-settings">
+      <summary>GitHub 프로젝트 연동 <span>요청에서 프로젝트·파일 이름을 찾아 읽기</span></summary>
+      <div class="api-fields">
+        <label>GitHub 사용자 또는 조직 <input id="githubOwnerInput" autocomplete="off" placeholder="예: octocat 또는 my-company" /></label>
+        <label>GitHub 토큰 <input id="githubTokenInput" type="password" autocomplete="off" placeholder="비공개 저장소일 때 입력" /></label>
+      </div>
+      <p>요청에 저장소 이름이나 파일 경로를 적으면 해당 GitHub 저장소에서 내용을 가져와 AI에 전달합니다. 공개 저장소는 토큰 없이 조회할 수 있습니다. 토큰은 저장하지 않습니다.</p>
+    </details>
+    <section class="workspace-picker panel" aria-label="로컬 프로젝트 파일">
+      <div class="workspace-heading"><div><div class="panel-label">LOCAL PROJECT</div><strong id="workspaceName">프로젝트 폴더 미연결</strong></div><button id="connectFolderButton" type="button">프로젝트 폴더 연결</button></div>
+      <p class="workspace-note">연결한 폴더에서 파일을 선택하면 질문과 함께 AI에 전달합니다. 폴더 접근 권한은 브라우저에서 직접 선택하고 허용해야 합니다.</p>
+      <div id="fileBrowser" class="file-browser"><span class="file-placeholder">먼저 프로젝트 폴더를 연결하세요.</span></div>
+      <div id="selectedFiles" class="selected-files" aria-live="polite"></div>
+    </section>
+    <section class="usage-panel panel" aria-live="polite">
+      <div class="usage-head"><div><div class="panel-label">TOKEN USAGE</div><strong>요청 비용 비교</strong></div><span id="usageStatus">실제 API 응답의 사용량을 집계합니다</span></div>
+      <div class="usage-grid"><article><span>단일 응답</span><strong id="singleUsage">—</strong><small id="singleBreakdown">비교 실행 시 측정</small></article><article><span>오케스트라 전체</span><strong id="orchestraUsage">—</strong><small id="orchestraBreakdown">에이전트 4회 + 합성 1회</small></article><article><span>토큰 차이</span><strong id="usageDifference">—</strong><small id="usageRatio">—</small></article></div>
+      <div id="qualityComparison" class="quality-comparison" hidden><div><div class="panel-label">SINGLE RESPONSE</div><div id="singleAnswer" class="comparison-answer"></div></div><div><div class="panel-label">ORCHESTRATED RESPONSE</div><div id="orchestraAnswer" class="comparison-answer"></div></div></div>
+    </section>
+    <section class="dashboard">
+      <aside class="orchestrator panel">
+        <div class="panel-label">01 · CONDUCTOR</div>
+        <div class="conductor-head"><div class="orb conductor-orb">✦</div><div><strong>Maestro AI</strong><small>계획 · 배분 · 합성</small></div></div>
+        <p id="conductorText">목표를 기다리고 있어요. 들어오면 실행 계획을 작곡합니다.</p>
+        <div class="signal"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="legend"><span><b class="dot idle"></b> 대기</span><span><b class="dot work"></b> 작업 중</span><span><b class="dot done"></b> 완료</span></div>
+      </aside>
+
+      <section class="stage panel">
+        <div class="panel-label">02 · SPECIALISTS</div>
+        <div class="agent-grid">
+          <button type="button" class="agent" data-agent="frontend"><span class="agent-top"><span class="orb research">⌕</span><span class="status">대기</span></span><span class="agent-title">Frontend Engineer AI</span><span class="agent-desc">프론트엔드 시점 분석</span><span class="progress"><span></span></span><small class="agent-output">—</small></button>
+          <button type="button" class="agent" data-agent="backend"><span class="agent-top"><span class="orb strategy">◇</span><span class="status">대기</span></span><span class="agent-title">Backend Engineer AI</span><span class="agent-desc">백엔드 시점 분석</span><span class="progress"><span></span></span><small class="agent-output">—</small></button>
+          <button type="button" class="agent" data-agent="platform"><span class="agent-top"><span class="orb writer">⚙</span><span class="status">대기</span></span><span class="agent-title">Platform / WAS AI</span><span class="agent-desc">WAS · WAF · LB 운영 시점</span><span class="progress"><span></span></span><small class="agent-output">—</small></button>
+          <button type="button" class="agent" data-agent="planner"><span class="agent-top"><span class="orb review">✓</span><span class="status">대기</span></span><span class="agent-title">Product Planner AI</span><span class="agent-desc">기획·요구사항 시점 분석</span><span class="progress"><span></span></span><small class="agent-output">—</small></button>
+        </div>
+      </section>
+
+      <aside class="result panel">
+        <div class="panel-label">03 · COMPOSED OUTPUT</div>
+        <div class="result-icon">✦</div>
+        <h2>통합된 결과</h2>
+        <div id="resultBody" class="result-body">전문 에이전트의 관점이 합쳐지면, 근거와 실행 순서를 갖춘 최종 제안이 만들어집니다.</div>
+        <div class="result-foot"><span id="completion">0 / 4 완료</span><span>↗ 전달 준비</span></div>
+      </aside>
+    </section>
+
+    <section class="timeline panel">
+      <div class="panel-label">EXECUTION TRACE</div>
+      <div id="events" class="events"><p class="empty">시작 버튼을 눌러 작업의 흐름을 확인하세요.</p></div>
+    </section>
+  </main>
+  <dialog id="agentDialog" class="agent-dialog"><form method="dialog"><button class="dialog-close" aria-label="닫기">×</button></form><p id="dialogPerspective" class="panel-label"></p><h2 id="dialogTitle"></h2><div id="dialogAnswer"></div></dialog>
+  <script src="script.js"></script>
+</body>
+</html>
