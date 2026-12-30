@@ -11,24 +11,14 @@
   </head>
   <body>
     <main class="game-shell">
-      <header>
-        <div class="brand"><span>✦</span> 새싹 용사 키우기</div>
-        <div class="header-right">
+      <section class="battle-screen">
+        <canvas id="battleCanvas" width="1200" height="430" aria-label="자동 전투 장면"></canvas>
+        <div class="battle-hud">
           <div class="resources">
             <span>🪙 <b id="gold">0</b></span>
             <span>💎 <b id="gem">30</b></span>
           </div>
-          <button class="login-button" id="loginButton">Google 로그인</button>
-          <button class="profile-button hidden" id="logoutButton"><img id="profileImage" alt="" /><span id="profileName"></span> · 로그아웃</button>
-        </div>
-      </header>
-
-      <section class="battle-screen">
-        <canvas id="battleCanvas" width="1200" height="430" aria-label="자동 전투 장면"></canvas>
-        <div class="battle-hud">
-          <div><span class="pulse"></span> 자동 전투 중 · <b id="heroLevel">Lv. 1</b></div>
           <b id="stageName">1-1. 반짝이는 초원</b>
-          <span>초당 <b id="dps">12</b> 피해</span>
         </div>
         <div class="player-hud">
           <span id="heroTitle">견습 마법사</span>
@@ -62,35 +52,17 @@
         </div>
       </div>
 
-      <section class="bottom-grid">
+      <section class="bottom-grid one-page-progress">
         <div class="quest-card">
-          <div class="section-title"><span>👑 라운드 진행</span><small id="killsText">1-1 / 1-5</small></div>
+          <div class="section-title quest-card-head">
+            <span>👑 라운드 진행 <small id="killsText">1-1 / 1-5</small></span>
+            <div class="quest-btn-group">
+              <button type="button" class="quest-open-btn codex-open-btn" id="openCodexModal">📖 도감 <span class="codex-count-pill" id="codexBtnCount">1 / 78</span></button>
+              <button type="button" class="quest-open-btn" id="openQuestModal">🏆 퀘스트 · 업적 <span class="quest-badge hidden" id="questNotifBadge">0</span></button>
+            </div>
+          </div>
           <div class="bar quest" id="bossQuestBar"><i id="questProgress"></i></div>
           <div class="boss-pill" id="bossRewardText">1-5 보스 클리어 시 💎 10 자동 지급</div>
-        </div>
-        <div class="summon-card pet-box">
-          <span class="summon-icon">🥚</span>
-          <div><b>행운의 펫 알</b><small id="petSummonResult">꽝 20% · 일반 50% · 희귀 22% · 전설 8%</small></div>
-          <div class="summon-btns">
-            <button type="button" id="petSummon">💎 10</button>
-            <button type="button" class="btn-x10" id="petSummon10">×10 · 100</button>
-          </div>
-        </div>
-        <div class="summon-card skill-box">
-          <span class="summon-icon">📜</span>
-          <div><b>행운의 스킬 상자</b><small id="skillSummonResult">꽝 20% · 일반 50% · 희귀 22% · 전설 8%</small></div>
-          <div class="summon-btns">
-            <button type="button" id="skillSummon">💎 10</button>
-            <button type="button" class="btn-x10" id="skillSummon10">×10 · 100</button>
-          </div>
-        </div>
-        <div class="summon-card">
-          <span class="summon-icon">🎁</span>
-          <div><b>행운의 스킨 상자</b><small id="summonResult">꽝 55% · 일반 30% · 희귀 12% · 전설 3%</small></div>
-          <div class="summon-btns">
-            <button type="button" id="summon">💎 10</button>
-            <button type="button" class="btn-x10" id="summon10">×10 · 100</button>
-          </div>
         </div>
       </section>
 
@@ -99,22 +71,32 @@
           <span class="menu-ico">📊</span>
           <span class="menu-text"><b>능력치 · 성장</b><small id="statMenuBadge">Lv. 1</small></span>
         </button>
+        <button type="button" class="menu-btn gear" id="openGearModal">
+          <span class="menu-ico">🧰</span>
+          <span class="menu-text"><b>장비 수집</b><small id="gearMenuBadge">보유 0 / 40</small></span>
+        </button>
         <button type="button" class="menu-btn pet" id="openPetModal">
           <span class="menu-ico">🐾</span>
-          <span class="menu-text"><b>펫 보관함</b><small id="petMenuBadge">보유 0 / 8</small></span>
+          <span class="menu-text"><b>펫 보관함</b><small id="petMenuBadge">보유 0 / 10</small></span>
         </button>
         <button type="button" class="menu-btn skill" id="openSkillModal">
           <span class="menu-ico">📜</span>
-          <span class="menu-text"><b>스킬 보관함</b><small id="skillMenuBadge">보유 0 / 9</small></span>
+          <span class="menu-text"><b>스킬 보관함</b><small id="skillMenuBadge">보유 0 / 11</small></span>
         </button>
         <button type="button" class="menu-btn skin" id="openSkinModal">
           <span class="menu-ico">👗</span>
-          <span class="menu-text"><b>스킨 옷장</b><small id="skinMenuBadge">보유 1 / 9</small></span>
+          <span class="menu-text"><b>스킨 옷장</b><small id="skinMenuBadge">보유 1 / 11</small></span>
         </button>
       </section>
 
       <div class="toast" id="toast"></div>
-      <footer>TIP. 화면을 보고 있지 않아도 용사는 계속 싸웁니다!</footer>
+      <footer>
+        <span>TIP. 화면을 보고 있지 않아도 용사는 계속 싸웁니다!</span>
+        <div class="footer-auth">
+          <button class="login-button" id="loginButton">Google 로그인</button>
+          <button class="profile-button hidden" id="logoutButton"><img id="profileImage" alt="" /><span id="profileName"></span> · 로그아웃</button>
+        </div>
+      </footer>
     </main>
 
     <!-- 능력치 & 성장 모달 -->
@@ -154,17 +136,67 @@
       </div>
     </div>
 
+    <!-- 장비 수집 모달 -->
+    <div class="modal-backdrop hidden" id="gearModal" role="dialog" aria-modal="true" aria-labelledby="gearModalTitle">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div>
+            <h2 id="gearModalTitle">🧰 장비 수집</h2>
+            <small id="gearCount">보유 0 / 40 · 보유효과만 상시 적용</small>
+          </div>
+          <button type="button" class="modal-close" data-close="gearModal" aria-label="닫기">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="gear-section-head">
+            <span>⚔️ 무기</span>
+            <small id="weaponCount">0 / 20</small>
+          </div>
+          <div class="summon-card weapon-box modal-summon-bar">
+            <span class="summon-icon">⚔️</span>
+            <div><b>행운의 무기 상자</b><small id="weaponSummonResult">꽝 25% · 일반 50% · 고급 18% · 희귀 5% · 영웅 1.7% · 전설 0.3%</small></div>
+            <div class="summon-btns">
+              <button type="button" id="weaponSummon">💎 10</button>
+              <button type="button" class="btn-x10" id="weaponSummon10">×10 · 100</button>
+            </div>
+          </div>
+          <div class="gear-icon-grid" id="weaponGrid" aria-label="무기 수집 목록"></div>
+
+          <div class="gear-section-head gear-section-gap">
+            <span>🛡️ 방어구</span>
+            <small id="armorCount">0 / 20</small>
+          </div>
+          <div class="summon-card armor-box modal-summon-bar">
+            <span class="summon-icon">🛡️</span>
+            <div><b>행운의 방어구 상자</b><small id="armorSummonResult">꽝 25% · 일반 50% · 고급 18% · 희귀 5% · 영웅 1.7% · 전설 0.3%</small></div>
+            <div class="summon-btns">
+              <button type="button" id="armorSummon">💎 10</button>
+              <button type="button" class="btn-x10" id="armorSummon10">×10 · 100</button>
+            </div>
+          </div>
+          <div class="gear-icon-grid" id="armorGrid" aria-label="방어구 수집 목록"></div>
+        </div>
+      </div>
+    </div>
+
     <!-- 펫 보관함 모달 -->
     <div class="modal-backdrop hidden" id="petModal" role="dialog" aria-modal="true" aria-labelledby="petModalTitle">
       <div class="modal-card">
         <div class="modal-header">
           <div>
             <h2 id="petModalTitle">🐾 펫 보관함</h2>
-            <small id="petCount">보유 0 / 6 · 클릭해서 동행 장착/해제 (중복 뽑기 시 강화)</small>
+            <small id="petCount">보유 0 / 8 · 클릭해서 동행 장착/해제 (중복 뽑기 시 강화)</small>
           </div>
           <button type="button" class="modal-close" data-close="petModal" aria-label="닫기">✕</button>
         </div>
         <div class="modal-body">
+          <div class="summon-card pet-box modal-summon-bar">
+            <span class="summon-icon">🥚</span>
+            <div><b>행운의 펫 알</b><small id="petSummonResult">꽝 35% · 일반 38% · 고급 17% · 희귀 7% · 영웅 2.2% · 전설 0.8%</small></div>
+            <div class="summon-btns">
+              <button type="button" id="petSummon">💎 10</button>
+              <button type="button" class="btn-x10" id="petSummon10">×10 · 100</button>
+            </div>
+          </div>
           <div class="pet-grid" id="petGrid"></div>
         </div>
       </div>
@@ -176,11 +208,19 @@
         <div class="modal-header">
           <div>
             <h2 id="skillModalTitle">📜 스킬 보관함</h2>
-            <small id="skillCount">보유 0 / 7 · 클릭해서 슬롯 장착/해제 (최대 3개)</small>
+            <small id="skillCount">보유 0 / 9 · 클릭해서 슬롯 장착/해제 (최대 3개)</small>
           </div>
           <button type="button" class="modal-close" data-close="skillModal" aria-label="닫기">✕</button>
         </div>
         <div class="modal-body">
+          <div class="summon-card skill-box modal-summon-bar">
+            <span class="summon-icon">📜</span>
+            <div><b>행운의 스킬 상자</b><small id="skillSummonResult">꽝 35% · 일반 38% · 고급 17% · 희귀 7% · 영웅 2.2% · 전설 0.8%</small></div>
+            <div class="summon-btns">
+              <button type="button" id="skillSummon">💎 10</button>
+              <button type="button" class="btn-x10" id="skillSummon10">×10 · 100</button>
+            </div>
+          </div>
           <div class="skill-grid" id="skillGrid"></div>
         </div>
       </div>
@@ -192,11 +232,19 @@
         <div class="modal-header">
           <div>
             <h2 id="skinModalTitle">👗 스킨 옷장</h2>
-            <small id="skinCount">보유 1 / 7 · 중복 획득 시 레벨업 & 보유효과 강화</small>
+            <small id="skinCount">보유 1 / 9 · 중복 획득 시 레벨업 & 보유효과 강화</small>
           </div>
           <button type="button" class="modal-close" data-close="skinModal" aria-label="닫기">✕</button>
         </div>
         <div class="modal-body">
+          <div class="summon-card modal-summon-bar">
+            <span class="summon-icon">🎁</span>
+            <div><b>행운의 스킨 상자</b><small id="summonResult">꽝 65% · 일반 20% · 고급 9% · 희귀 4% · 영웅 1.5% · 전설 0.5%</small></div>
+            <div class="summon-btns">
+              <button type="button" id="summon">💎 10</button>
+              <button type="button" class="btn-x10" id="summon10">×10 · 100</button>
+            </div>
+          </div>
           <div class="skin-grid" id="skinGrid"></div>
         </div>
       </div>
@@ -214,6 +262,54 @@
         </div>
         <div class="modal-body">
           <div class="stage-grid" id="stageGrid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 퀘스트 & 업적 모달 -->
+    <div class="modal-backdrop hidden" id="questModal" role="dialog" aria-modal="true" aria-labelledby="questModalTitle">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div>
+            <h2 id="questModalTitle">🏆 퀘스트 · 업적</h2>
+            <small id="questModalSub">목표를 달성하고 골드와 다이아 보상을 받아가세요</small>
+          </div>
+          <button type="button" class="modal-close" data-close="questModal" aria-label="닫기">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="quest-section-title">
+            <span class="q-sec-label">📅 일일 퀘스트 <small>매일 자정 초기화</small></span>
+            <button type="button" class="q-claim-all-btn" id="claimAllDailyBtn" disabled>전체 받기</button>
+          </div>
+          <div class="q-list" id="dailyQuestList"></div>
+          <div class="quest-section-title">
+            <span class="q-sec-label">🎖️ 업적</span>
+            <button type="button" class="q-claim-all-btn" id="claimAllAchBtn" disabled>전체 받기</button>
+          </div>
+          <div class="q-list" id="achList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 도감 모달 -->
+    <div class="modal-backdrop hidden" id="codexModal" role="dialog" aria-modal="true" aria-labelledby="codexModalTitle">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div>
+            <h2 id="codexModalTitle">📖 도감</h2>
+            <small id="codexModalSub">수집률 0 / 78 (0%)</small>
+          </div>
+          <button type="button" class="modal-close" data-close="codexModal" aria-label="닫기">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="codex-tabs" role="tablist" aria-label="도감 카테고리">
+            <button type="button" class="codex-tab active" data-codex-tab="monster">👾 몬스터 <small id="codexCntMonster">0/6</small></button>
+            <button type="button" class="codex-tab" data-codex-tab="gear">🧰 장비 <small id="codexCntGear">0/40</small></button>
+            <button type="button" class="codex-tab" data-codex-tab="skin">👗 스킨 <small id="codexCntSkin">0/11</small></button>
+            <button type="button" class="codex-tab" data-codex-tab="skill">📜 스킬 <small id="codexCntSkill">0/11</small></button>
+            <button type="button" class="codex-tab" data-codex-tab="pet">🐾 펫 <small id="codexCntPet">0/10</small></button>
+          </div>
+          <div id="codexContent"></div>
         </div>
       </div>
     </div>

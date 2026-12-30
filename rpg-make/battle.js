@@ -16,7 +16,7 @@
     citadel: loadImg('assets/bg-citadel.jpg')
   };
 
-  const SKIN_IDS = ['default', 'sprout', 'strawberry', 'ocean', 'starlight', 'fox', 'knight', 'sun', 'cat'];
+  const SKIN_IDS = ['default', 'sprout', 'strawberry', 'ocean', 'clover', 'starlight', 'fox', 'knight', 'witch', 'sun', 'cat'];
   function loadOptionalImg(src) {
     const img = new Image();
     img.dataset.ok = '0';
@@ -44,9 +44,11 @@
     leafy: loadImg('assets/pet-leafy.png'),
     puchi: loadImg('assets/pet-puchi.png'),
     drop: loadImg('assets/pet-drop.png'),
+    chick: loadImg('assets/pet-chick.png'),
     amber: loadImg('assets/pet-amber.png'),
     owl: loadImg('assets/pet-owl.png'),
     bunny: loadImg('assets/pet-bunny.png'),
+    unicorn: loadImg('assets/pet-unicorn.png'),
     dragon: loadImg('assets/pet-dragon.png'),
     phoenix: loadImg('assets/pet-phoenix.png')
   };
