@@ -147,14 +147,20 @@
     seenMonsters: {},
     monsterIndex: 0, dead: false,
     costs: { wand: 80, robe: 100, book: 160, shield: 110, herb: 120 },
-    quest: { date: '', kills: 0, waves: 0, upgrades: 0, summons: 0, claimedDaily: [], claimedAch: [] }
+    quest: { date: '', kills: 0, waves: 0, upgrades: 0, summons: 0, claimedDaily: [], claimedAch: [] },
+    pity: { weapon: 0, armor: 0, pet: 0, skill: 0, skin: 0 },
+    scarecrow: { weekKey: '', bestDmg: 0, claimedTiers: [], runs: 0 },
+    lastSeenAt: 0
   };
+
+  const PITY_MAX = { weapon: 300, armor: 300, pet: 200, skill: 200, skin: 200 };
+  const MAX_OFFLINE_MS = 8 * 60 * 60 * 1000;
 
   let s = structuredClone(D);
   let nextEnemyUid = 1;
   let focusedUid = null;
   let skillCooldowns = {};
-  let toastTimer = null, skillPopTimer = null, gachaTimer = null, lastGachaType = null;
+  let toastTimer = null, skillPopTimer = null, gachaTimer = null, gachaRevealFn = null, lastGachaType = null;
 
   const $ = id => document.getElementById(id);
   const fmt = n => Math.floor(n).toLocaleString('ko-KR');
@@ -216,10 +222,15 @@
     return list;
   }
 
+  let guardianMode = false;
+  let savedStageEnemies = null;
+  let savedStageDead = false;
+  let savedFocusedUid = null;
+
   function syncBattleCanvas(isSpawn = false) {
     const target = getPrimaryTarget();
     dispatchEvent(new CustomEvent(isSpawn ? 'monsterSpawn' : 'waveSync', {
-      detail: { theme: getTheme(s.stage).id, enemies: s.enemies, targetUid: target ? target.uid : null }
+      detail: { theme: guardianMode ? 'guardian' : getTheme(s.stage).id, enemies: s.enemies, targetUid: target ? target.uid : null }
     }));
   }
 
@@ -313,12 +324,44 @@
     return { cost, steps, nextUnitCost: cur };
   }
 
+  function ensurePity() {
+    if (!s.pity || typeof s.pity !== 'object') s.pity = { weapon: 0, armor: 0, pet: 0, skill: 0, skin: 0 };
+    for (const k of Object.keys(PITY_MAX)) {
+      if (!Number.isFinite(s.pity[k]) || s.pity[k] < 0) s.pity[k] = 0;
+    }
+    return s.pity;
+  }
+
+  function updatePityUI() {
+    const p = ensurePity();
+    for (const k of Object.keys(PITY_MAX)) {
+      const max = PITY_MAX[k];
+      const cur = Math.min(max, Math.floor(p[k] || 0));
+      const pct = Math.min(100, (cur / max) * 100);
+      const bar = $(`${k}PityBar`);
+      const txt = $(`${k}PityText`);
+      if (bar) {
+        bar.style.width = `${pct}%`;
+        bar.classList.toggle('near', pct >= 80);
+      }
+      if (txt) txt.textContent = cur >= max - 1 ? `전설 천장 ${cur} / ${max} (다음 확정!)` : `전설 천장 ${cur} / ${max}`;
+    }
+  }
+
+  function skipGachaReveal() {
+    if (!gachaRevealFn) return;
+    clearTimeout(gachaTimer);
+    const fn = gachaRevealFn;
+    gachaRevealFn = null;
+    fn();
+  }
+
   const gachaOrbIcon = type => type === 'pet' ? '🥚' : type === 'skill' ? '📜' : type === 'weapon' ? '⚔️' : type === 'armor' ? '🛡️' : '🎁';
 
   function showGachaEffect(type, rarity, badgeText, previewHtml, name, desc) {
     lastGachaType = type; lastGachaCount = 1;
     const modal = $('gachaModal'), stage = $('gachaStage'), orb = $('gachaOrb'), res = $('gachaResult');
-    const prevEl = $('gachaPreview'), gridEl = $('gachaMultiGrid'), againBtn = $('gachaAgainBtn');
+    const prevEl = $('gachaPreview'), gridEl = $('gachaMultiGrid'), againBtn = $('gachaAgainBtn'), skipHint = $('gachaSkipHint');
     if (!modal || !stage) return;
     modal.classList.remove('hidden');
     document.body.classList.add('modal-open');
@@ -326,10 +369,13 @@
     orb.classList.remove('hidden');
     orb.style.animation = 'none'; void orb.offsetWidth; orb.style.animation = '';
     orb.textContent = gachaOrbIcon(type);
+    if (skipHint) skipHint.classList.remove('hidden');
     res.classList.add('hidden');
     clearTimeout(gachaTimer);
-    gachaTimer = setTimeout(() => {
+    gachaRevealFn = () => {
+      gachaRevealFn = null;
       orb.classList.add('hidden');
+      if (skipHint) skipHint.classList.add('hidden');
       $('gachaBadge').textContent = badgeText;
       if (prevEl) { prevEl.classList.remove('hidden'); prevEl.innerHTML = previewHtml; }
       if (gridEl) { gridEl.classList.add('hidden'); gridEl.innerHTML = ''; }
@@ -337,13 +383,14 @@
       $('gachaDesc').textContent = desc;
       if (againBtn) againBtn.textContent = '한 번 더 뽑기 · 💎 10';
       res.classList.remove('hidden');
-    }, 520);
+    };
+    gachaTimer = setTimeout(() => { if (gachaRevealFn) gachaRevealFn(); }, 520);
   }
 
   function showGachaMultiEffect(type, topRarity, badgeText, items, title, desc) {
     lastGachaType = type; lastGachaCount = 10;
     const modal = $('gachaModal'), stage = $('gachaStage'), orb = $('gachaOrb'), res = $('gachaResult');
-    const prevEl = $('gachaPreview'), gridEl = $('gachaMultiGrid'), againBtn = $('gachaAgainBtn');
+    const prevEl = $('gachaPreview'), gridEl = $('gachaMultiGrid'), againBtn = $('gachaAgainBtn'), skipHint = $('gachaSkipHint');
     if (!modal || !stage) return;
     modal.classList.remove('hidden');
     document.body.classList.add('modal-open');
@@ -351,10 +398,13 @@
     orb.classList.remove('hidden');
     orb.style.animation = 'none'; void orb.offsetWidth; orb.style.animation = '';
     orb.textContent = gachaOrbIcon(type);
+    if (skipHint) skipHint.classList.remove('hidden');
     res.classList.add('hidden');
     clearTimeout(gachaTimer);
-    gachaTimer = setTimeout(() => {
+    gachaRevealFn = () => {
+      gachaRevealFn = null;
       orb.classList.add('hidden');
+      if (skipHint) skipHint.classList.add('hidden');
       $('gachaBadge').textContent = badgeText;
       if (prevEl) { prevEl.classList.add('hidden'); prevEl.innerHTML = ''; }
       if (gridEl) {
@@ -367,7 +417,8 @@
       $('gachaDesc').textContent = desc;
       if (againBtn) againBtn.textContent = '10회 다시 뽑기 · 💎 100';
       res.classList.remove('hidden');
-    }, 560);
+    };
+    gachaTimer = setTimeout(() => { if (gachaRevealFn) gachaRevealFn(); }, 560);
   }
 
   function renderSkillSlots() {
@@ -560,9 +611,15 @@
     if (typeof renderGears === 'function') renderGears();
     if (typeof updateQuestBadge === 'function') updateQuestBadge();
     if (typeof updateCodexSummary === 'function') updateCodexSummary();
+    if (typeof updatePityUI === 'function') updatePityUI();
+    if (typeof updateScarecrowBadge === 'function') updateScarecrowBadge();
   }
 
-  function save() { render(); localStorage.setItem('rpg-make-save', JSON.stringify(s)); }
+  function save() {
+    s.lastSeenAt = Date.now();
+    render();
+    localStorage.setItem('rpg-make-save', JSON.stringify(s));
+  }
 
   function spawn(reset, forceBoss = false) {
     s.dead = false; s.bossActive = Boolean(forceBoss); focusedUid = null;
@@ -636,6 +693,12 @@
     const crit = Math.random() * 100 < es.crit;
     if (crit) d *= 1.75;
     const dmg = Math.ceil(d);
+    if (guardianMode && target.isGuardian) {
+      if (typeof recordGuardianDmg === 'function') recordGuardianDmg(dmg);
+      dispatchEvent(new CustomEvent('battleHit', { detail: { uid: target.uid, damage: dmg, crit, dead: false } }));
+      syncBattleCanvas(false);
+      return;
+    }
     target.hp = Math.max(0, target.hp - dmg);
     const dead = target.hp <= 0;
     if (dead) {
@@ -673,6 +736,11 @@
         const crit = Math.random() * 100 < es.crit + 10;
         if (crit) d *= 1.75;
         const dmg = Math.ceil(d);
+        if (guardianMode && t.isGuardian) {
+          if (typeof recordGuardianDmg === 'function') recordGuardianDmg(dmg);
+          hits.push({ uid: t.uid, damage: dmg, crit, dead: false });
+          continue;
+        }
         t.hp = Math.max(0, t.hp - dmg);
         const dead = t.hp <= 0;
         if (dead) {
@@ -685,13 +753,14 @@
 
     showSkillPop(`${sk.icon} ${sk.name}!`, sk.color);
     dispatchEvent(new CustomEvent('skillCast', { detail: { id: sk.id, color: sk.color, heal: healAmount, hits } }));
+    if (guardianMode) { syncBattleCanvas(false); return; }
     checkWaveCleared();
     syncBattleCanvas(false);
     save();
   }
 
   function tickEnemyAttacks(dt) {
-    if (s.dead) return;
+    if (s.dead || guardianMode) return;
     const alive = getLivingEnemies();
     if (!alive.length) return;
     const es = effStats();
@@ -722,14 +791,23 @@
     const cost = 10 * count;
     if (s.gem < cost) { showToast(`보석이 부족해요! (💎 ${cost} 필요)`); return; }
     s.gem -= cost;
+    const pity = ensurePity();
     const rollOne = () => {
-      const r = Math.random();
-      if (r < 0.35) return { tier: 'miss', ico: '💨', label: '꽝', sub: '빈 알' };
-      const tier = r < 0.73 ? 'common' : r < 0.90 ? 'uncommon' : r < 0.97 ? 'rare' : r < 0.992 ? 'epic' : 'legend';
+      pity.pet += 1;
+      const hitPity = pity.pet >= PITY_MAX.pet;
+      let tier;
+      if (hitPity) {
+        tier = 'legend';
+      } else {
+        const r = Math.random();
+        if (r < 0.35) return { tier: 'miss', ico: '💨', label: '꽝', sub: '빈 알' };
+        tier = r < 0.767 ? 'common' : r < 0.927 ? 'uncommon' : r < 0.982 ? 'rare' : r < 0.997 ? 'epic' : 'legend';
+      }
+      if (tier === 'legend') pity.pet = 0;
       const pet = pickRandom(PET_POOL[tier]), prev = s.ownedPets[pet.id] || 0, next = prev + 1;
       s.ownedPets[pet.id] = next;
       if (prev === 0 && !s.equippedPet) { s.equippedPet = pet.id; emitPetChange(); }
-      return { tier, pet, prev, next, img: `assets/pet-${pet.id}.png`, label: pet.name, sub: prev === 0 ? 'NEW' : `Lv.${next}` };
+      return { tier, pet, prev, next, hitPity, img: `assets/pet-${pet.id}.png`, label: pet.name, sub: hitPity ? '천장!' : prev === 0 ? 'NEW' : `Lv.${next}` };
     };
     if (count === 1) {
       const res = rollOne();
@@ -737,9 +815,9 @@
         $('petSummonResult').textContent = '꽝! 빈 알이었어요... 다음 기회에!';
         showGachaEffect('pet', 'miss', '꽝', '<span>💨</span>', '빈 알...', '아쉽지만 알이 부화하지 않았어요. 다음 기회에!');
       } else {
-        const desc = res.prev === 0 ? `NEW! ${res.pet.desc(res.next)} · ${res.pet.ownDesc(res.next)}` : `Lv.${res.prev} → Lv.${res.next} 강화! (${res.pet.ownDesc(res.next)})`;
+        const desc = `${res.hitPity ? '천장 확정! ' : ''}` + (res.prev === 0 ? `NEW! ${res.pet.desc(res.next)} · ${res.pet.ownDesc(res.next)}` : `Lv.${res.prev} → Lv.${res.next} 강화! (${res.pet.ownDesc(res.next)})`);
         $('petSummonResult').textContent = `[${res.pet.rarityLabel}] ${res.pet.name} Lv.${res.next}`;
-        showGachaEffect('pet', res.tier, res.pet.rarityLabel, `<img src="${res.img}" alt="${res.pet.name}" />`, res.pet.name, desc);
+        showGachaEffect('pet', res.tier, res.hitPity ? `천장 · ${res.pet.rarityLabel}` : res.pet.rarityLabel, `<img src="${res.img}" alt="${res.pet.name}" />`, res.pet.name, desc);
       }
       save(); return;
     }
@@ -758,14 +836,23 @@
     const cost = 10 * count;
     if (s.gem < cost) { showToast(`보석이 부족해요! (💎 ${cost} 필요)`); return; }
     s.gem -= cost;
+    const pity = ensurePity();
     const rollOne = () => {
-      const r = Math.random();
-      if (r < 0.35) return { tier: 'miss', ico: '💨', label: '꽝', sub: '백지' };
-      const tier = r < 0.73 ? 'common' : r < 0.90 ? 'uncommon' : r < 0.97 ? 'rare' : r < 0.992 ? 'epic' : 'legend';
+      pity.skill += 1;
+      const hitPity = pity.skill >= PITY_MAX.skill;
+      let tier;
+      if (hitPity) {
+        tier = 'legend';
+      } else {
+        const r = Math.random();
+        if (r < 0.35) return { tier: 'miss', ico: '💨', label: '꽝', sub: '백지' };
+        tier = r < 0.767 ? 'common' : r < 0.927 ? 'uncommon' : r < 0.982 ? 'rare' : r < 0.997 ? 'epic' : 'legend';
+      }
+      if (tier === 'legend') pity.skill = 0;
       const sk = pickRandom(SKILL_POOL[tier]), prev = s.ownedSkills[sk.id] || 0, next = prev + 1;
       s.ownedSkills[sk.id] = next;
       if (prev === 0) { const empty = s.equippedSkills.indexOf(null); if (empty !== -1) s.equippedSkills[empty] = sk.id; }
-      return { tier, sk, prev, next, ico: sk.icon, label: sk.name, sub: prev === 0 ? 'NEW' : `Lv.${next}` };
+      return { tier, sk, prev, next, hitPity, ico: sk.icon, label: sk.name, sub: hitPity ? '천장!' : prev === 0 ? 'NEW' : `Lv.${next}` };
     };
     if (count === 1) {
       const res = rollOne();
@@ -773,9 +860,9 @@
         $('skillSummonResult').textContent = '꽝! 백지 주문서였어요... 다음 기회에!';
         showGachaEffect('skill', 'miss', '꽝', '<span>💨</span>', '백지 주문서...', '아쉽지만 아무 주문도 적혀 있지 않았어요!');
       } else {
-        const desc = res.prev === 0 ? `NEW! ${res.sk.desc(res.next)} · ${res.sk.ownDesc(res.next)}` : `Lv.${res.prev} → Lv.${res.next} 강화! (${res.sk.ownDesc(res.next)})`;
+        const desc = `${res.hitPity ? '천장 확정! ' : ''}` + (res.prev === 0 ? `NEW! ${res.sk.desc(res.next)} · ${res.sk.ownDesc(res.next)}` : `Lv.${res.prev} → Lv.${res.next} 강화! (${res.sk.ownDesc(res.next)})`);
         $('skillSummonResult').textContent = `[${res.sk.rarityLabel}] ${res.sk.icon} ${res.sk.name} Lv.${res.next}`;
-        showGachaEffect('skill', res.tier, res.sk.rarityLabel, `<span>${res.sk.icon}</span>`, res.sk.name, desc);
+        showGachaEffect('skill', res.tier, res.hitPity ? `천장 · ${res.sk.rarityLabel}` : res.sk.rarityLabel, `<span>${res.sk.icon}</span>`, res.sk.name, desc);
       }
       save(); return;
     }
@@ -794,10 +881,19 @@
     const cost = 10 * count;
     if (s.gem < cost) { showToast(`보석이 부족해요! (💎 ${cost} 필요)`); return; }
     s.gem -= cost;
+    const pity = ensurePity();
     const rollOne = () => {
-      const r = Math.random();
-      if (r < 0.65) return { tier: 'miss', ico: '💨', label: '꽝', sub: '빈 상자' };
-      const tier = r < 0.85 ? 'common' : r < 0.94 ? 'uncommon' : r < 0.98 ? 'rare' : r < 0.995 ? 'epic' : 'legend';
+      pity.skin += 1;
+      const hitPity = pity.skin >= PITY_MAX.skin;
+      let tier;
+      if (hitPity) {
+        tier = 'legend';
+      } else {
+        const r = Math.random();
+        if (r < 0.65) return { tier: 'miss', ico: '💨', label: '꽝', sub: '빈 상자' };
+        tier = r < 0.877 ? 'common' : r < 0.957 ? 'uncommon' : r < 0.987 ? 'rare' : r < 0.997 ? 'epic' : 'legend';
+      }
+      if (tier === 'legend') pity.skin = 0;
       const skin = pickRandom(SKIN_POOL[tier]), prev = s.skinLevels[skin.id] || 0, next = prev + 1;
       s.skinLevels[skin.id] = next;
       if (!s.ownedSkins.includes(skin.id)) s.ownedSkins.push(skin.id);
@@ -807,7 +903,7 @@
       } else {
         refund = DUPLICATE_REFUND[tier]; s.gold += refund;
       }
-      return { tier, skin, prev, next, refund, img: `assets/hero-${skin.id}.png`, label: skin.name, sub: prev === 0 ? 'NEW' : `Lv.${next}` };
+      return { tier, skin, prev, next, refund, hitPity, img: `assets/hero-${skin.id}.png`, label: skin.name, sub: hitPity ? '천장!' : prev === 0 ? 'NEW' : `Lv.${next}` };
     };
     if (count === 1) {
       const res = rollOne();
@@ -816,10 +912,10 @@
         showGachaEffect('skin', 'miss', '꽝', '<span>💨</span>', '빈 상자...', '아쉽지만 다음 기회에 다시 도전해 보세요!');
       } else if (res.prev === 0) {
         $('summonResult').textContent = `[${res.skin.rarityLabel}] ${res.skin.name} 획득!`;
-        showGachaEffect('skin', res.tier, res.skin.rarityLabel, `<img src="${res.img}" alt="${res.skin.name}" />`, res.skin.name, `NEW! ${res.skin.ownDesc(res.next)} · 자동 착용 완료`);
+        showGachaEffect('skin', res.tier, res.hitPity ? `천장 · ${res.skin.rarityLabel}` : res.skin.rarityLabel, `<img src="${res.img}" alt="${res.skin.name}" />`, res.skin.name, `${res.hitPity ? '천장 확정! ' : ''}NEW! ${res.skin.ownDesc(res.next)} · 자동 착용 완료`);
       } else {
         $('summonResult').textContent = `중복! ${res.skin.name} Lv.${res.next} (+🪙${res.refund})`;
-        showGachaEffect('skin', res.tier, `레벨업 · ${res.skin.rarityLabel}`, `<img src="${res.img}" alt="${res.skin.name}" />`, res.skin.name, `Lv.${res.prev} → Lv.${res.next} 강화! (${res.skin.ownDesc(res.next)}) · 🪙 +${res.refund}`);
+        showGachaEffect('skin', res.tier, `${res.hitPity ? '천장 · ' : ''}레벨업 · ${res.skin.rarityLabel}`, `<img src="${res.img}" alt="${res.skin.name}" />`, res.skin.name, `${res.hitPity ? '천장 확정! ' : ''}Lv.${res.prev} → Lv.${res.next} 강화! (${res.skin.ownDesc(res.next)}) · 🪙 +${res.refund}`);
       }
       save(); return;
     }
@@ -845,9 +941,13 @@
     }
   });
 
+  let prevLastSeenAt = 0;
   try {
     const v = JSON.parse(localStorage.getItem('rpg-make-save'));
-    if (v) s = { ...s, ...v, costs: { ...s.costs, ...v.costs } };
+    if (v) {
+      prevLastSeenAt = Number(v.lastSeenAt) || 0;
+      s = { ...s, ...v, costs: { ...s.costs, ...v.costs } };
+    }
     s.stage = Math.max(1, Number(s.stage) || 1);
     s.maxStage = Math.max(s.stage, Number(s.maxStage) || s.stage);
     s.subStage = Number(s.subStage);
@@ -1287,20 +1387,30 @@
     s.gem -= cost;
     ensureQuestState().summons += count;
     const isWeapon = kind === 'weapon';
+    const gType = isWeapon ? 'weapon' : 'armor';
     const labelKo = isWeapon ? '무기' : '방어구';
     const resultEl = $(isWeapon ? 'weaponSummonResult' : 'armorSummonResult');
     const pool = GEAR_POOL[isWeapon ? 'weapon' : 'armor'];
+    const pity = ensurePity();
+    const maxPity = PITY_MAX[gType];
     const rollOne = () => {
-      const r = Math.random();
-      if (r < 0.25) return { tier: 'miss', ico: '💨', label: '꽝', sub: '빈 상자' };
-      const tier = r < 0.75 ? 'common' : r < 0.93 ? 'uncommon' : r < 0.98 ? 'rare' : r < 0.997 ? 'epic' : 'legend';
+      pity[gType] = (pity[gType] || 0) + 1;
+      const hitPity = pity[gType] >= maxPity;
+      let tier;
+      if (hitPity) {
+        tier = 'legend';
+      } else {
+        const r = Math.random();
+        if (r < 0.25) return { tier: 'miss', ico: '💨', label: '꽝', sub: '빈 상자' };
+        tier = r < 0.75 ? 'common' : r < 0.93 ? 'uncommon' : r < 0.98 ? 'rare' : r < 0.997 ? 'epic' : 'legend';
+      }
+      if (tier === 'legend') pity[gType] = 0;
       const gear = pickRandom(pool[tier]);
       const prev = s.ownedGears[gear.id] || 0;
       const next = prev + 1;
       s.ownedGears[gear.id] = next;
-      return { tier, gear, prev, next, ico: gear.icon, label: gear.name, sub: prev === 0 ? 'NEW' : `Lv.${next}` };
+      return { tier, gear, prev, next, hitPity, ico: gear.icon, label: gear.name, sub: prev === 0 ? 'NEW' : `Lv.${next}` };
     };
-    const gType = isWeapon ? 'weapon' : 'armor';
     lastGachaType = gType;
     lastGachaCount = count;
     if (count === 1) {
@@ -1310,15 +1420,17 @@
         showGachaEffect(gType, 'miss', '꽝!', '💨', `빈 ${labelKo} 상자`, '아쉽지만 다음 기회에!');
       } else {
         const g = res.gear;
-        if (resultEl) resultEl.textContent = `[${g.rarityLabel}] ${g.name} ${res.prev === 0 ? '획득!' : `Lv.${res.next}!`}`;
-        showGachaEffect(gType, res.tier, `${g.kindLabel} · ${g.rarityLabel}`, g.icon, g.name, `${res.prev === 0 ? '신규 수집!' : `중복 Lv.${res.next}!`} ${g.ownDesc(res.next)}`);
+        const pityNote = res.hitPity ? ' [천장 확정!]' : '';
+        if (resultEl) resultEl.textContent = `[${g.rarityLabel}] ${g.name} ${res.prev === 0 ? '획득!' : `Lv.${res.next}!`}${pityNote}`;
+        showGachaEffect(gType, res.tier, `${g.kindLabel} · ${g.rarityLabel}${pityNote}`, g.icon, g.name, `${res.prev === 0 ? '신규 수집!' : `중복 Lv.${res.next}!`} ${g.ownDesc(res.next)}`);
       }
     } else {
       const results = Array.from({ length: count }, rollOne);
       const got = results.filter(x => x.tier !== 'miss').length;
-      if (resultEl) resultEl.textContent = `10회 뽑기: ${labelKo} ${got}개 획득!`;
+      const pityCount = results.filter(x => x.hitPity).length;
+      if (resultEl) resultEl.textContent = `10회 뽑기: ${labelKo} ${got}개 획득!${pityCount ? ' (천장 확정 포함!)' : ''}`;
       const bestTier = results.reduce((best, x) => (TIER_RANK[x.tier] || 0) > (TIER_RANK[best] || 0) ? x.tier : best, 'miss');
-      showGachaMultiEffect(gType, bestTier, `${labelKo} 10회 뽑기`, results, `${labelKo} ${got}개 획득!`, got ? '보유효과가 즉시 합산되었습니다.' : '아쉽지만 다음 기회에!');
+      showGachaMultiEffect(gType, bestTier, `${labelKo} 10회 뽑기`, results, `${labelKo} ${got}개 획득!`, got ? (pityCount ? '천장 확정 전설을 포함해 보유효과가 즉시 합산되었습니다!' : '보유효과가 즉시 합산되었습니다.') : '아쉽지만 다음 기회에!');
     }
     save();
   }
@@ -1424,8 +1536,286 @@
   document.querySelectorAll('.codex-tab').forEach(btn => btn.onclick = () => renderCodex(btn.dataset.codexTab));
   if ($('openCodexModal')) $('openCodexModal').onclick = () => { renderCodex(activeCodexTab); openModal('codexModal'); };
   document.querySelectorAll('.modal-close').forEach(btn => btn.onclick = () => closeModal(btn.dataset.close));
-  document.querySelectorAll('.modal-backdrop').forEach(b => b.onclick = e => { if (e.target === b) closeModal(b.id); });
-  addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.modal-backdrop:not(.hidden)').forEach(m => closeModal(m.id)); });
+  // ===== 뽑기 연출 클릭 스킵 =====
+  if ($('gachaStage')) {
+    $('gachaStage').addEventListener('click', () => { if (gachaRevealFn) skipGachaReveal(); });
+  }
+  document.querySelectorAll('.modal-backdrop').forEach(b => b.onclick = e => {
+    if (b.id === 'gachaModal' && gachaRevealFn) { skipGachaReveal(); return; }
+    if (e.target === b) closeModal(b.id);
+  });
+  addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      if (gachaRevealFn) { skipGachaReveal(); return; }
+      document.querySelectorAll('.modal-backdrop:not(.hidden)').forEach(m => closeModal(m.id));
+    }
+  });
 
+  // ===== 주간 허수아비 보스 (30초 DPS 체크) =====
+  const SCARECROW_DURATION = 30;
+  const SCARECROW_TIERS = [
+    { id: 'bronze', name: '브론즈', need: 1000, gem: 10 },
+    { id: 'silver', name: '실버', need: 5000, gem: 15 },
+    { id: 'gold', name: '골드', need: 20000, gem: 25 },
+    { id: 'platinum', name: '플래티넘', need: 100000, gem: 40 },
+    { id: 'diamond', name: '다이아', need: 500000, gem: 60 },
+    { id: 'challenger', name: '챌린저', need: 2000000, gem: 100 }
+  ];
+
+  function getWeekKey(d = new Date()) {
+    const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    const day = (x.getDay() + 6) % 7; // 월요일 = 0
+    x.setDate(x.getDate() - day);
+    const y = x.getFullYear();
+    const m = String(x.getMonth() + 1).padStart(2, '0');
+    const dd = String(x.getDate()).padStart(2, '0');
+    return `${y}-${m}-${dd}`;
+  }
+
+  function ensureScarecrowState() {
+    const wk = getWeekKey();
+    if (!s.scarecrow || typeof s.scarecrow !== 'object' || s.scarecrow.weekKey !== wk) {
+      s.scarecrow = { weekKey: wk, bestDmg: 0, claimed: {} };
+    }
+    if (!s.scarecrow.claimed || typeof s.scarecrow.claimed !== 'object') s.scarecrow.claimed = {};
+    if (!Number.isFinite(s.scarecrow.bestDmg) || s.scarecrow.bestDmg < 0) s.scarecrow.bestDmg = 0;
+    return s.scarecrow;
+  }
+
+  function updateScarecrowBadge() {
+    const badge = $('scarecrowNotifBadge');
+    if (!badge) return;
+    const sc = ensureScarecrowState();
+    const claimable = SCARECROW_TIERS.filter(t => sc.bestDmg >= t.need && !sc.claimed[t.id]).length;
+    badge.textContent = claimable;
+    badge.classList.toggle('hidden', claimable === 0);
+  }
+
+  let scRunning = false;
+  let scStartAt = 0;
+  let scTotalDmg = 0;
+  let scTickTimer = null;
+
+  function renderGuardianHudStats() {
+    const sc = ensureScarecrowState();
+    const elapsed = scStartAt > 0 ? Math.max(0.1, (Date.now() - scStartAt) / 1000) : 0.1;
+    if ($('gTotalDmg')) $('gTotalDmg').textContent = scTotalDmg.toLocaleString();
+    if ($('gDps')) $('gDps').textContent = (scRunning || scTotalDmg > 0) ? Math.round(scTotalDmg / elapsed).toLocaleString() : '0';
+    if ($('gBestDmg')) $('gBestDmg').textContent = sc.bestDmg.toLocaleString();
+    if (guardianMode) {
+      if ($('stageName')) $('stageName').textContent = '🏛️ 고대 수호신의 성소 (주간 딜체크)';
+      const eName = document.querySelector('.enemy-hud > span');
+      if (eName) eName.textContent = '고대 수호신';
+      if ($('enemyHp')) $('enemyHp').style.width = '100%';
+      if ($('enemyHpText')) $('enemyHpText').textContent = 'HP ∞';
+      if ($('questCardTitle')) $('questCardTitle').innerHTML = '🏆 주간 고대 수호신 보상 <small>매주 월요일 초기화</small>';
+    }
+  }
+
+  function renderGuardianTierBar() {
+    const sc = ensureScarecrowState();
+    const bar = $('guardianTierBar');
+    if (bar) {
+      bar.innerHTML = SCARECROW_TIERS.map(t => {
+        const claimed = Boolean(sc.claimed[t.id]);
+        const reached = sc.bestDmg >= t.need;
+        const cls = claimed ? 'done' : reached ? 'ready' : '';
+        const label = claimed ? '수령완료' : reached ? `💎 ${t.gem} 받기` : t.need.toLocaleString();
+        return `<button type="button" class="g-tier-chip ${cls}" data-g-tier="${t.id}" ${!reached || claimed ? 'disabled' : ''}><b>${t.name}</b><small>${label}</small></button>`;
+      }).join('');
+      bar.querySelectorAll('button[data-g-tier]').forEach(btn => {
+        btn.onclick = () => {
+          const id = btn.dataset.gTier;
+          const tier = SCARECROW_TIERS.find(x => x.id === id);
+          if (!tier) return;
+          const cur = ensureScarecrowState();
+          if (cur.claimed[id] || cur.bestDmg < tier.need) return;
+          cur.claimed[id] = true;
+          s.gem += tier.gem;
+          showToast(`🏆 ${tier.name} 보상 💎 ${tier.gem} 획득!`);
+          save();
+          renderGuardianTierBar();
+          updateScarecrowBadge();
+        };
+      });
+    }
+    updateScarecrowBadge();
+  }
+
+  function recordGuardianDmg(dmg) {
+    if (!guardianMode || !scRunning) return;
+    scTotalDmg += dmg;
+    const sc = ensureScarecrowState();
+    if (scTotalDmg > sc.bestDmg) sc.bestDmg = scTotalDmg;
+    renderGuardianHudStats();
+    renderGuardianTierBar();
+  }
+
+  function stopGuardianTimer(finished = false) {
+    clearInterval(scTickTimer);
+    scTickTimer = null;
+    if (!scRunning && !finished) return;
+    scRunning = false;
+    if ($('gTimer')) $('gTimer').textContent = finished ? '0.0s' : `${SCARECROW_DURATION.toFixed(1)}s`;
+    if (finished) {
+      showToast(`🏛️ 고대 수호신 종료! 누적 피해 ${scTotalDmg.toLocaleString()}`);
+      save();
+      renderGuardianTierBar();
+      renderGuardianHudStats();
+    }
+  }
+
+  function startGuardianTimer() {
+    stopGuardianTimer(false);
+    scRunning = true;
+    scTotalDmg = 0;
+    scStartAt = Date.now();
+    if ($('gTimer')) $('gTimer').textContent = `${SCARECROW_DURATION.toFixed(1)}s`;
+    renderGuardianHudStats();
+    renderGuardianTierBar();
+    scTickTimer = setInterval(() => {
+      if (!guardianMode) { stopGuardianTimer(false); return; }
+      const elapsed = (Date.now() - scStartAt) / 1000;
+      const left = Math.max(0, SCARECROW_DURATION - elapsed);
+      if ($('gTimer')) $('gTimer').textContent = `${left.toFixed(1)}s`;
+      renderGuardianHudStats();
+      if (left <= 0) stopGuardianTimer(true);
+    }, 100);
+  }
+
+  function enterGuardianMode() {
+    if (guardianMode) return;
+    savedStageEnemies = s.enemies;
+    savedStageDead = s.dead;
+    savedFocusedUid = focusedUid;
+    guardianMode = true;
+    s.dead = false;
+    focusedUid = null;
+    document.body.classList.add('guardian-mode');
+    if ($('guardianControls')) $('guardianControls').classList.remove('hidden');
+    if ($('guardianTierBar')) $('guardianTierBar').classList.remove('hidden');
+    if ($('openScarecrowModal')) $('openScarecrowModal').innerHTML = '← 사냥터 복귀';
+
+    s.enemies = [{
+      uid: 999999,
+      type: 6,
+      name: '고대 수호신',
+      isBoss: true,
+      isGuardian: true,
+      hp: 1e15,
+      maxHp: 1e15,
+      dead: false,
+      slot: 0,
+      atk: 0,
+      atkTimer: 9999,
+      atkInterval: 9999
+    }];
+    startGuardianTimer();
+    syncBattleCanvas(true);
+    showToast('🏛️ 고대 수호신의 성소에 입장했습니다! (30초 딜체크)');
+  }
+
+  function exitGuardianMode() {
+    if (!guardianMode) return;
+    stopGuardianTimer(false);
+    guardianMode = false;
+    document.body.classList.remove('guardian-mode');
+    if ($('guardianControls')) $('guardianControls').classList.add('hidden');
+    if ($('guardianTierBar')) $('guardianTierBar').classList.add('hidden');
+    if ($('openScarecrowModal')) $('openScarecrowModal').innerHTML = '🏛️ 고대 수호신 <span class="quest-badge hidden" id="scarecrowNotifBadge">0</span>';
+    if ($('questCardTitle')) $('questCardTitle').innerHTML = '👑 라운드 진행 <small id="killsText"></small>';
+
+    if (Array.isArray(savedStageEnemies) && savedStageEnemies.length) {
+      s.enemies = savedStageEnemies;
+    } else {
+      s.enemies = buildWave(s.stage, s.bossActive);
+    }
+    s.dead = Boolean(savedStageDead);
+    focusedUid = savedFocusedUid;
+    savedStageEnemies = null;
+    updateScarecrowBadge();
+    syncBattleCanvas(true);
+    render();
+    showToast('사냥터로 돌아왔습니다.');
+  }
+
+  if ($('openScarecrowModal')) {
+    $('openScarecrowModal').onclick = () => { if (guardianMode) exitGuardianMode(); else enterGuardianMode(); };
+  }
+  if ($('guardianExitBtn')) $('guardianExitBtn').onclick = () => exitGuardianMode();
+  if ($('guardianRetryBtn')) $('guardianRetryBtn').onclick = () => { if (guardianMode) startGuardianTimer(); };
+  if ($('battleCanvas')) {
+    $('battleCanvas').addEventListener('click', () => {
+      if (!guardianMode || !scRunning) return;
+      const target = s.enemies[0];
+      if (!target || !target.isGuardian) return;
+      const st = effStats();
+      const crit = Math.random() * 100 < st.crit;
+      const dmg = Math.max(1, Math.round(st.atk * 0.55 * (0.9 + Math.random() * 0.2) * (crit ? 1.75 : 1)));
+      recordGuardianDmg(dmg);
+      dispatchEvent(new CustomEvent('battleHit', { detail: { uid: target.uid, damage: dmg, crit, dead: false } }));
+    });
+  }
+
+  // ===== 오프라인 방치 보상 (최대 8시간) =====
+  function calcEstimatedDps() {
+    const st = effStats();
+    const critFactor = 1 + (st.crit / 100) * 0.85;
+    const attacksPerSec = 1000 / 650;
+    return Math.max(1, Math.round(st.atk * critFactor * attacksPerSec));
+  }
+
+  function formatOfflineDuration(ms) {
+    const totalSec = Math.floor(ms / 1000);
+    const h = Math.floor(totalSec / 3600);
+    const m = Math.floor((totalSec % 3600) / 60);
+    if (h > 0) return `${h}시간 ${m}분`;
+    return `${Math.max(1, m)}분`;
+  }
+
+  let pendingOfflineGold = 0;
+  function checkOfflineReward(lastSeen) {
+    if (!lastSeen || lastSeen <= 0) return;
+    const now = Date.now();
+    const rawMs = now - lastSeen;
+    if (rawMs < 60 * 1000) return; // 최소 1분 이상 자리 비움
+    const cappedMs = Math.min(MAX_OFFLINE_MS, rawMs);
+    const seconds = cappedMs / 1000;
+    const dps = calcEstimatedDps();
+    const unitHp = Math.max(1, stageUnitHp(s.stage));
+    const kills = Math.max(1, Math.floor((dps * seconds) / unitHp));
+    const st = effStats();
+    const baseWaveGold = Math.round((34 + s.stage * 9) * st.goldMult);
+    const perMonsterGold = Math.max(1, baseWaveGold / (s.stage <= 1 ? 2 : 3));
+    const gold = Math.max(1, Math.round(kills * perMonsterGold * 0.7)); // 오프라인 효율 70%
+    pendingOfflineGold = gold;
+
+    const durText = formatOfflineDuration(cappedMs);
+    if ($('offlineTimeSub')) $('offlineTimeSub').textContent = rawMs >= MAX_OFFLINE_MS ? '최대 8시간치 보상이 누적되었습니다!' : `${durText} 동안 열심히 사냥했어요!`;
+    if ($('offlineDuration')) $('offlineDuration').textContent = durText;
+    if ($('offlineKills')) $('offlineKills').textContent = `${kills.toLocaleString()}마리`;
+    if ($('offlineDps')) $('offlineDps').textContent = `${dps.toLocaleString()}/초`;
+    if ($('offlineGold')) $('offlineGold').textContent = `💰 ${gold.toLocaleString()}`;
+    openModal('offlineModal');
+  }
+
+  if ($('offlineClaimBtn')) {
+    $('offlineClaimBtn').onclick = () => {
+      if (pendingOfflineGold > 0) {
+        s.gold += pendingOfflineGold;
+        showToast(`오프라인 보상 💰 ${pendingOfflineGold.toLocaleString()} 획득!`);
+        pendingOfflineGold = 0;
+        save();
+      }
+      closeModal('offlineModal');
+    };
+  }
+
+  const touchLastSeen = () => { s.lastSeenAt = Date.now(); try { localStorage.setItem('rpg-make-save', JSON.stringify(s)); } catch (e) {} };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) touchLastSeen(); });
+  addEventListener('beforeunload', touchLastSeen);
+
+  checkOfflineReward(prevLastSeenAt);
+  updateScarecrowBadge();
   save();
 })();

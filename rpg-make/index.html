@@ -50,19 +50,31 @@
           <button type="button" id="nextStage">다음 →</button>
           <button type="button" id="repeatStage">↻ 반복: OFF</button>
         </div>
+        <div class="guardian-controls hidden" id="guardianControls">
+          <button type="button" class="guardian-exit-btn" id="guardianExitBtn">← 사냥터로 돌아가기</button>
+          <div class="guardian-live-stats">
+            <span class="g-pill timer">⏱ <b id="gTimer">30.0s</b></span>
+            <span class="g-pill">누적 <b id="gTotalDmg">0</b></span>
+            <span class="g-pill">DPS <b id="gDps">0</b></span>
+            <span class="g-pill best">최고 <b id="gBestDmg">0</b></span>
+          </div>
+          <button type="button" class="guardian-retry-btn" id="guardianRetryBtn">⚔️ 다시 도전</button>
+        </div>
       </div>
 
       <section class="bottom-grid one-page-progress">
         <div class="quest-card">
           <div class="section-title quest-card-head">
-            <span>👑 라운드 진행 <small id="killsText">1-1 / 1-5</small></span>
+            <span id="questCardTitle">👑 라운드 진행 <small id="killsText">1-1 / 1-5</small></span>
             <div class="quest-btn-group">
+              <button type="button" class="quest-open-btn scarecrow-open-btn" id="openScarecrowModal">🏛️ 고대 수호신 <span class="quest-badge hidden" id="scarecrowNotifBadge">0</span></button>
               <button type="button" class="quest-open-btn codex-open-btn" id="openCodexModal">📖 도감 <span class="codex-count-pill" id="codexBtnCount">1 / 78</span></button>
               <button type="button" class="quest-open-btn" id="openQuestModal">🏆 퀘스트 · 업적 <span class="quest-badge hidden" id="questNotifBadge">0</span></button>
             </div>
           </div>
           <div class="bar quest" id="bossQuestBar"><i id="questProgress"></i></div>
           <div class="boss-pill" id="bossRewardText">1-5 보스 클리어 시 💎 10 자동 지급</div>
+          <div class="guardian-tier-bar hidden" id="guardianTierBar"></div>
         </div>
       </section>
 
@@ -158,6 +170,10 @@
               <button type="button" id="weaponSummon">💎 10</button>
               <button type="button" class="btn-x10" id="weaponSummon10">×10 · 100</button>
             </div>
+            <div class="pity-wrap">
+              <div class="pity-bar"><i id="weaponPityBar"></i></div>
+              <span class="pity-text" id="weaponPityText">전설 천장 0 / 300</span>
+            </div>
           </div>
           <div class="gear-icon-grid" id="weaponGrid" aria-label="무기 수집 목록"></div>
 
@@ -171,6 +187,10 @@
             <div class="summon-btns">
               <button type="button" id="armorSummon">💎 10</button>
               <button type="button" class="btn-x10" id="armorSummon10">×10 · 100</button>
+            </div>
+            <div class="pity-wrap">
+              <div class="pity-bar"><i id="armorPityBar"></i></div>
+              <span class="pity-text" id="armorPityText">전설 천장 0 / 300</span>
             </div>
           </div>
           <div class="gear-icon-grid" id="armorGrid" aria-label="방어구 수집 목록"></div>
@@ -196,6 +216,10 @@
               <button type="button" id="petSummon">💎 10</button>
               <button type="button" class="btn-x10" id="petSummon10">×10 · 100</button>
             </div>
+            <div class="pity-wrap">
+              <div class="pity-bar"><i id="petPityBar"></i></div>
+              <span class="pity-text" id="petPityText">전설 천장 0 / 200</span>
+            </div>
           </div>
           <div class="pet-grid" id="petGrid"></div>
         </div>
@@ -220,6 +244,10 @@
               <button type="button" id="skillSummon">💎 10</button>
               <button type="button" class="btn-x10" id="skillSummon10">×10 · 100</button>
             </div>
+            <div class="pity-wrap">
+              <div class="pity-bar"><i id="skillPityBar"></i></div>
+              <span class="pity-text" id="skillPityText">전설 천장 0 / 200</span>
+            </div>
           </div>
           <div class="skill-grid" id="skillGrid"></div>
         </div>
@@ -243,6 +271,10 @@
             <div class="summon-btns">
               <button type="button" id="summon">💎 10</button>
               <button type="button" class="btn-x10" id="summon10">×10 · 100</button>
+            </div>
+            <div class="pity-wrap">
+              <div class="pity-bar"><i id="skinPityBar"></i></div>
+              <span class="pity-text" id="skinPityText">전설 천장 0 / 200</span>
             </div>
           </div>
           <div class="skin-grid" id="skinGrid"></div>
@@ -314,11 +346,76 @@
       </div>
     </div>
 
+    <!-- 주간 고대 수호신 보스 모달 -->
+    <div class="modal-backdrop hidden" id="scarecrowModal" role="dialog" aria-modal="true" aria-labelledby="scarecrowModalTitle">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div>
+            <h2 id="scarecrowModalTitle">🏛️ 주간 고대 수호신</h2>
+            <small id="scarecrowWeekInfo">체력 무한대 · 30초 딜체크 (매주 월요일 초기화)</small>
+          </div>
+          <button type="button" class="modal-close" data-close="scarecrowModal" aria-label="닫기">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="sc-arena" id="scArena">
+            <div class="sc-hud">
+              <span class="sc-timer" id="scTimer">30.0s</span>
+              <span class="sc-best">주간 최고 <b id="scBestDmg">0</b></span>
+            </div>
+            <div class="sc-timer-bar"><i id="scTimerFill" style="width:100%"></i></div>
+            <button type="button" class="sc-dummy-btn" id="scDummyBtn" aria-label="고대 수호신 공격">
+              <span class="sc-dummy" id="scDummy"><img src="assets/boss-guardian.png" alt="고대 수호신" /></span>
+              <span class="sc-hp-label">HP ∞</span>
+              <span class="sc-dmg-layer" id="scDmgLayer"></span>
+            </button>
+            <div class="sc-stats">
+              <div><small>누적 데미지</small><b id="scTotalDmg">0</b></div>
+              <div><small>초당 DPS</small><b id="scDps">0</b></div>
+            </div>
+            <div class="sc-actions">
+              <button type="button" class="sc-start-btn" id="scStartBtn">⚔️ 도전 시작 (30초)</button>
+              <button type="button" class="sc-stop-btn hidden" id="scStopBtn">종료</button>
+            </div>
+          </div>
+          <div class="quest-section-title sc-tier-title">
+            <span class="q-sec-label">🏅 주간 기록 보상 <small>매주 1회 수령</small></span>
+          </div>
+          <div class="q-list" id="scTierList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 오프라인 방치 보상 모달 -->
+    <div class="modal-backdrop hidden" id="offlineModal" role="dialog" aria-modal="true" aria-labelledby="offlineModalTitle">
+      <div class="modal-card offline-card">
+        <div class="modal-header">
+          <div>
+            <h2 id="offlineModalTitle">🌙 오프라인 방치 보상</h2>
+            <small id="offlineTimeSub">자리 비운 동안 용사가 열심히 싸웠어요!</small>
+          </div>
+        </div>
+        <div class="modal-body offline-body">
+          <div class="offline-hero">💤 → ⚔️</div>
+          <div class="offline-grid">
+            <div><small>방치 시간</small><b id="offlineDuration">0분</b></div>
+            <div><small>추정 처치</small><b id="offlineKills">0마리</b></div>
+            <div><small>기준 DPS</small><b id="offlineDps">0</b></div>
+          </div>
+          <div class="offline-reward-box">
+            <span>획득 골드 (최대 8시간 · 효율 70%)</span>
+            <b id="offlineGold">🪙 +0</b>
+          </div>
+          <button type="button" class="offline-claim-btn" id="offlineClaimBtn">보상 받기</button>
+        </div>
+      </div>
+    </div>
+
     <!-- 뽑기 연출 모달 -->
     <div class="modal-backdrop gacha-backdrop hidden" id="gachaModal" role="dialog" aria-modal="true">
       <div class="gacha-stage" id="gachaStage">
         <div class="gacha-rays" id="gachaRays"></div>
         <div class="gacha-orb" id="gachaOrb">✨</div>
+        <small class="gacha-skip-hint" id="gachaSkipHint">화면을 탭하면 바로 스킵</small>
         <div class="gacha-result hidden" id="gachaResult">
           <span class="gacha-badge" id="gachaBadge">일반</span>
           <div class="gacha-preview" id="gachaPreview"></div>

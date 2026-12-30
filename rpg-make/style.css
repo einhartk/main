@@ -344,3 +344,83 @@ footer { display: flex; align-items: center; justify-content: space-between; fle
   .modal-card { width: min(94vw, 520px); max-height: 82vh; border-radius: 22px; border: 3px solid #fff; }
   .skill-grid, .pet-grid, .skin-grid, .stage-grid { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* 천장 게이지 & 연출 스킵 */
+.pity-wrap { flex: 1 0 100%; width: 100%; display: flex; align-items: center; gap: 8px; margin-top: 2px; }
+.pity-bar { flex: 1; height: 7px; border-radius: 999px; background: rgba(74, 63, 150, 0.14); overflow: hidden; }
+.pity-bar i { display: block; height: 100%; width: 0%; border-radius: inherit; background: linear-gradient(90deg, #b88bff, #ffbe3b); transition: width 0.2s; }
+.pity-bar i.near { background: linear-gradient(90deg, #ff9933, #ff4d7d); }
+.pity-text { font-size: 11px; font-weight: bold; color: #5b4fb3; white-space: nowrap; }
+.gacha-skip-hint { position: relative; z-index: 3; margin-top: 14px; font-size: 12px; color: rgba(255,255,255,0.88); text-shadow: 0 1px 4px rgba(0,0,0,0.45); pointer-events: none; animation: skipPulse 1.1s ease-in-out infinite; }
+@keyframes skipPulse { 0%, 100% { opacity: 0.65; } 50% { opacity: 1; } }
+
+/* 주간 허수아비 보스 */
+.scarecrow-open-btn { background: #fff3e3; color: #9c4a12; border-color: #f3c892; }
+.sc-arena { background: linear-gradient(180deg, #fff8ec 0%, #f6edff 100%); border: 2px solid #e7daf8; border-radius: 18px; padding: 14px; text-align: center; margin-bottom: 14px; }
+.sc-hud { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 13px; color: #4a3f96; }
+.sc-timer { font-family: 'Jua', sans-serif; font-size: 20px; color: #d4523b; }
+.sc-best b { color: #5b4fb3; }
+.sc-timer-bar { height: 8px; border-radius: 999px; background: #e8e1f5; overflow: hidden; margin-bottom: 12px; }
+.sc-timer-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #ff6b6b, #ffb84d); transition: width 0.08s linear; }
+.sc-dummy-btn { position: relative; width: 100%; min-height: 124px; border: 2px dashed #e2cfa8; border-radius: 16px; background: rgba(255,255,255,0.72); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; overflow: hidden; margin-bottom: 12px; }
+.sc-dummy-btn:active { transform: scale(0.985); }
+.sc-dummy { display: inline-flex; align-items: center; justify-content: center; font-size: 56px; line-height: 1; transition: transform 0.08s; }
+.sc-dummy img { width: 118px; height: 118px; object-fit: contain; filter: drop-shadow(0 8px 14px rgba(15, 45, 55, 0.25)); pointer-events: none; user-select: none; }
+.sc-dummy.shake { transform: scale(1.1) rotate(-5deg); filter: brightness(1.18); }
+.sc-hp-label { font-size: 12px; font-weight: bold; color: #9c4a12; background: #ffedd5; padding: 2px 10px; border-radius: 999px; }
+.sc-dmg-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.sc-dmg-pop { position: absolute; left: 50%; top: 44%; font-family: 'Jua', sans-serif; font-size: 18px; color: #5b4fb3; text-shadow: 0 2px 4px rgba(255,255,255,0.9); animation: scFloat 0.68s ease-out forwards; white-space: nowrap; }
+.sc-dmg-pop.crit { font-size: 23px; color: #e04832; }
+.sc-dmg-pop.skill { font-size: 21px; color: #2b7cd3; }
+@keyframes scFloat { 0% { opacity: 1; transform: translate(-50%, 0) scale(0.85); } 25% { transform: translate(-50%, -18px) scale(1.15); } 100% { opacity: 0; transform: translate(-50%, -56px) scale(0.95); } }
+.sc-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.sc-stats > div { background: #fff; border: 1.5px solid #e6def5; border-radius: 12px; padding: 8px 10px; }
+.sc-stats small { display: block; font-size: 11px; color: #7e779e; }
+.sc-stats b { font-family: 'Jua', sans-serif; font-size: 18px; color: #36325b; }
+.sc-actions { display: flex; gap: 8px; justify-content: center; }
+.sc-start-btn, .sc-stop-btn { border: 0; border-radius: 12px; padding: 10px 18px; font-weight: bold; font-size: 14px; cursor: pointer; }
+.sc-start-btn { background: #7567dd; color: #fff; box-shadow: 0 3px 0 #5546ba; flex: 1; }
+.sc-start-btn:disabled { background: #d5cff0; color: #8c86aa; box-shadow: none; cursor: default; }
+.sc-stop-btn { background: #ffe4e8; color: #b8254a; }
+.sc-tier-title { margin-top: 4px; }
+
+/* 오프라인 방치 보상 */
+.offline-card { max-width: 420px; }
+.offline-body { text-align: center; }
+.offline-hero { font-size: 38px; margin: 4px 0 12px; }
+.offline-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+.offline-grid > div { background: #f8f5ff; border: 1.5px solid #e5dcf8; border-radius: 12px; padding: 9px 6px; }
+.offline-grid small { display: block; font-size: 11px; color: #7e779e; }
+.offline-grid b { font-size: 14px; color: #36325b; }
+.offline-reward-box { background: #fff7e3; border: 2px solid #f5d27a; border-radius: 14px; padding: 12px; margin-bottom: 14px; }
+.offline-reward-box span { display: block; font-size: 11px; color: #8c6a1f; margin-bottom: 4px; }
+.offline-reward-box b { font-family: 'Jua', sans-serif; font-size: 24px; color: #a66000; }
+.offline-claim-btn { width: 100%; border: 0; border-radius: 12px; padding: 12px; background: #7567dd; color: #fff; font-size: 15px; font-weight: bold; cursor: pointer; box-shadow: 0 3px 0 #5546ba; }
+
+/* 인플레이스 주간 고대 수호신 맵 전환 */
+body.guardian-mode .stage-controls { display: none; }
+body.guardian-mode #bossQuestBar,
+body.guardian-mode #bossRewardText { display: none; }
+body.guardian-mode .battle-screen { box-shadow: 0 10px 28px rgba(18, 92, 98, 0.28); border-color: #6bc4b8; }
+.guardian-controls { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; width: 100%; }
+.guardian-exit-btn, .guardian-retry-btn { border: 0; border-radius: 12px; padding: 8px 14px; font-weight: bold; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.guardian-exit-btn { background: #eef2ff; color: #36457e; border: 1.5px solid #c7d2fe; }
+.guardian-exit-btn:hover { background: #e0e7ff; }
+.guardian-retry-btn { background: #0f766e; color: #fff; box-shadow: 0 2px 0 #0a524d; }
+.guardian-retry-btn:hover { background: #118a80; }
+.guardian-live-stats { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.g-pill { background: rgba(255,255,255,0.92); border: 1.5px solid #cde7e3; border-radius: 999px; padding: 5px 10px; font-size: 12px; color: #2d5a58; }
+.g-pill b { font-family: 'Jua', sans-serif; font-size: 13px; color: #12403d; margin-left: 2px; }
+.g-pill.timer { background: #ecfeff; border-color: #67e8f9; color: #0e7490; }
+.g-pill.best { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
+.guardian-tier-bar { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 8px; }
+.g-tier-chip { border: 1.5px solid #d7e7e4; background: #f4fbfa; border-radius: 10px; padding: 6px 4px; text-align: center; cursor: default; font-size: 11px; color: #547270; transition: transform 0.12s, background 0.12s; }
+.g-tier-chip b { display: block; font-size: 11px; color: #1e3f3d; margin-bottom: 1px; }
+.g-tier-chip small { display: block; font-size: 10px; opacity: 0.85; }
+.g-tier-chip.ready { background: #fff8dc; border-color: #f4c542; color: #7c4d00; cursor: pointer; font-weight: bold; box-shadow: 0 2px 6px rgba(244, 197, 66, 0.25); }
+.g-tier-chip.ready:hover { transform: translateY(-1px); }
+.g-tier-chip.done { background: #e8f6ef; border-color: #9bd6b5; color: #2f7d57; opacity: 0.85; }
+@media (max-width: 680px) {
+  .guardian-tier-bar { grid-template-columns: repeat(3, 1fr); }
+  .guardian-controls { justify-content: center; }
+}

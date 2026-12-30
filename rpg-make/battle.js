@@ -13,7 +13,8 @@
     meadow: loadImg('assets/bg-meadow.jpg'),
     forest: loadImg('assets/bg-forest.jpg'),
     snow: loadImg('assets/bg-snow.jpg'),
-    citadel: loadImg('assets/bg-citadel.jpg')
+    citadel: loadImg('assets/bg-citadel.jpg'),
+    guardian: loadImg('assets/bg-guardian.jpg')
   };
 
   const SKIN_IDS = ['default', 'sprout', 'strawberry', 'ocean', 'clover', 'starlight', 'fox', 'knight', 'witch', 'sun', 'cat'];
@@ -61,6 +62,7 @@
     loadImg('assets/monster-penguin.png'),
     loadImg('assets/monster-pumpkin.png')
   ];
+  const guardianImg = loadImg('assets/boss-guardian.png');
 
   // 2.5D 사선 진형(대각선) 슬롯 좌표: wx(-1=좌 ~ +1=우), wz(0=원경 ~ 1=근경)
   const ALLY_SLOTS = [
@@ -201,7 +203,8 @@
           maxHp: u.maxHp,
           dead: u.dead,
           isBoss: Boolean(u.isBoss),
-          type: u.type % monsterImgs.length,
+          isGuardian: Boolean(u.isGuardian),
+          type: u.isGuardian ? 6 : u.type % monsterImgs.length,
           name: u.name,
           targetWx: slot.wx,
           targetWz: slot.wz
@@ -209,9 +212,10 @@
       }
       return {
         uid: u.uid,
-        type: u.type % monsterImgs.length,
+        type: u.isGuardian ? 6 : u.type % monsterImgs.length,
         name: u.name,
         isBoss: Boolean(u.isBoss),
+        isGuardian: Boolean(u.isGuardian),
         hp: u.hp,
         maxHp: u.maxHp,
         dead: Boolean(u.dead),
@@ -783,14 +787,14 @@
   }
 
   function drawEnemy(en, W, H, t) {
-    const img = monsterImgs[en.type % monsterImgs.length];
+    const img = en.isGuardian ? guardianImg : monsterImgs[en.type % monsterImgs.length];
     const lungeP = en.lunge > 0 ? 1 - en.lunge / en.lungeDur : 0;
     const lungeOffset = en.lunge > 0 ? -Math.sin(lungeP * Math.PI) * 0.15 : 0;
     const jumpY = en.lunge > 0 ? Math.sin(lungeP * Math.PI) * (en.isBoss ? 22 : 16) : 0;
     const p = project(en.wx + lungeOffset + en.knock, en.wz, jumpY, W, H);
-    const bob = Math.sin(t * (en.isBoss ? 3.8 : 5.2) + en.slot) * (en.isBoss ? 4.5 : 3.5) * p.scale;
+    const bob = Math.sin(t * (en.isGuardian ? 2.4 : en.isBoss ? 3.8 : 5.2) + en.slot) * (en.isGuardian ? 6 : en.isBoss ? 4.5 : 3.5) * p.scale;
     const hitShake = en.hurt > 0 ? Math.sin(t * 95) * 7 * p.scale : 0;
-    const baseSize = (en.type === 2 ? 156 : 138) * (en.isBoss ? 1.36 : 1.0);
+    const baseSize = en.isGuardian ? 228 : (en.type === 2 ? 156 : 138) * (en.isBoss ? 1.36 : 1.0);
     const drawSize = baseSize * p.scale;
     const alpha = en.dead ? Math.max(0, en.deathTimer / 0.45) : 1;
 
