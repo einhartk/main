@@ -47,16 +47,20 @@
             <button type="button" class="skill-slot empty" data-slot="2" id="skillSlot2" title="스킬 슬롯 3"></button>
             <button type="button" class="auto-skill-btn on" id="autoSkillBtn">자동: ON</button>
           </div>
-          <div class="stage-controls">
-            <button type="button" id="previousStage">← 이전</button>
-            <button type="button" id="nextStage">다음 →</button>
-            <button type="button" id="repeatStage">↻ 반복: OFF</button>
-          </div>
         </div>
         <div class="skill-pop" id="skillPop"></div>
         <div class="attack-pop" id="attackPop"></div>
         <div class="player-hit-pop" id="playerHitPop"></div>
       </section>
+
+      <div class="stage-controls-bar">
+        <div class="stage-controls">
+          <button type="button" id="previousStage">← 이전</button>
+          <button type="button" id="openStageModal">🗺️ 이동</button>
+          <button type="button" id="nextStage">다음 →</button>
+          <button type="button" id="repeatStage">↻ 반복: OFF</button>
+        </div>
+      </div>
 
       <section class="bottom-grid">
         <div class="quest-card">
@@ -97,15 +101,15 @@
         </button>
         <button type="button" class="menu-btn pet" id="openPetModal">
           <span class="menu-ico">🐾</span>
-          <span class="menu-text"><b>펫 보관함</b><small id="petMenuBadge">보유 0 / 6</small></span>
+          <span class="menu-text"><b>펫 보관함</b><small id="petMenuBadge">보유 0 / 8</small></span>
         </button>
         <button type="button" class="menu-btn skill" id="openSkillModal">
           <span class="menu-ico">📜</span>
-          <span class="menu-text"><b>스킬 보관함</b><small id="skillMenuBadge">보유 0 / 7</small></span>
+          <span class="menu-text"><b>스킬 보관함</b><small id="skillMenuBadge">보유 0 / 9</small></span>
         </button>
         <button type="button" class="menu-btn skin" id="openSkinModal">
           <span class="menu-ico">👗</span>
-          <span class="menu-text"><b>스킨 옷장</b><small id="skinMenuBadge">보유 1 / 7</small></span>
+          <span class="menu-text"><b>스킨 옷장</b><small id="skinMenuBadge">보유 1 / 9</small></span>
         </button>
       </section>
 
@@ -188,12 +192,28 @@
         <div class="modal-header">
           <div>
             <h2 id="skinModalTitle">👗 스킨 옷장</h2>
-            <small id="skinCount">보유 1 / 7 · 외형 전용</small>
+            <small id="skinCount">보유 1 / 7 · 중복 획득 시 레벨업 & 보유효과 강화</small>
           </div>
           <button type="button" class="modal-close" data-close="skinModal" aria-label="닫기">✕</button>
         </div>
         <div class="modal-body">
           <div class="skin-grid" id="skinGrid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 스테이지 이동 모달 -->
+    <div class="modal-backdrop hidden" id="stageModal" role="dialog" aria-modal="true" aria-labelledby="stageModalTitle">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div>
+            <h2 id="stageModalTitle">🗺️ 스테이지 이동</h2>
+            <small id="stageModalCount">최고 도달 1R · 원하는 스테이지를 선택하세요</small>
+          </div>
+          <button type="button" class="modal-close" data-close="stageModal" aria-label="닫기">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="stage-grid" id="stageGrid"></div>
         </div>
       </div>
     </div>

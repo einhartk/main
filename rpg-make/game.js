@@ -1,40 +1,46 @@
 (() => {
-  const names = ['민트 슬라임', '버섯 도깨비', '돌뿔 멧돼지', '밤송이 정령'];
+  const names = ['민트 슬라임', '버섯 도깨비', '돌뿔 멧돼지', '밤송이 정령', '서리 펭귄 기사', '달빛 호박 유령'];
   const THEMES = [
     { id: 'meadow', name: '반짝이는 초원' },
     { id: 'forest', name: '노을 버섯 숲' },
     { id: 'snow', name: '설산 유적' },
     { id: 'citadel', name: '별빛 성채' }
   ];
-  const getTheme = stage => THEMES[Math.min(THEMES.length - 1, Math.floor((Math.max(1, stage) - 1) / 5))];
+  const getTheme = stage => THEMES[Math.min(THEMES.length - 1, Math.floor((Math.max(1, stage) - 1) / 50))];
 
   const SKINS = [
-    { id: 'default', name: '견습 마법사', rarity: 'common', rarityLabel: '기본', own: { hp: 10 }, ownDesc: lv => `보유: 체력 +${10 * lv}` },
-    { id: 'sprout', name: '민트 새싹 마법사', rarity: 'common', rarityLabel: '일반', own: { regen: 1 }, ownDesc: lv => `보유: 회복 +${lv}` },
-    { id: 'strawberry', name: '딸기 우유 마법사', rarity: 'common', rarityLabel: '일반', own: { hp: 15 }, ownDesc: lv => `보유: 체력 +${15 * lv}` },
-    { id: 'ocean', name: '바다빛 견습생', rarity: 'common', rarityLabel: '일반', own: { def: 1 }, ownDesc: lv => `보유: 방어 +${lv}` },
-    { id: 'starlight', name: '황혼의 별빛술사', rarity: 'rare', rarityLabel: '희귀', own: { atk: 3 }, ownDesc: lv => `보유: 공격 +${3 * lv}` },
-    { id: 'fox', name: '여우불 무녀', rarity: 'rare', rarityLabel: '희귀', own: { crit: 0.8 }, ownDesc: lv => `보유: 치명타 +${(0.8 * lv).toFixed(1)}%` },
-    { id: 'sun', name: '태양왕의 성직자', rarity: 'legend', rarityLabel: '전설', own: { atk: 5, goldPct: 5 }, ownDesc: lv => `보유: 공격 +${5 * lv} · 골드 +${5 * lv}%` }
+    { id: 'default', name: '견습 마법사', rarity: 'common', rarityLabel: '기본', own: { hp: 3 }, ownDesc: lv => `보유: 체력 +${3 * lv}` },
+    { id: 'sprout', name: '민트 새싹 마법사', rarity: 'common', rarityLabel: '일반', own: { goldPct: 1 }, ownDesc: lv => `보유: 골드 +${lv}%` },
+    { id: 'strawberry', name: '딸기 우유 마법사', rarity: 'common', rarityLabel: '일반', own: { hp: 3 }, ownDesc: lv => `보유: 체력 +${3 * lv}` },
+    { id: 'ocean', name: '바다빛 견습생', rarity: 'common', rarityLabel: '일반', own: { crit: 0.1 }, ownDesc: lv => `보유: 치명타 +${(0.1 * lv).toFixed(1)}%` },
+    { id: 'starlight', name: '황혼의 별빛술사', rarity: 'rare', rarityLabel: '희귀', own: { atk: 0.5 }, ownDesc: lv => `보유: 공격 +${(0.5 * lv).toFixed(1)}` },
+    { id: 'fox', name: '여우불 무녀', rarity: 'rare', rarityLabel: '희귀', own: { crit: 0.2 }, ownDesc: lv => `보유: 치명타 +${(0.2 * lv).toFixed(1)}%` },
+    { id: 'knight', name: '은빛 꼬마 기사', rarity: 'rare', rarityLabel: '희귀', own: { hp: 4 }, ownDesc: lv => `보유: 체력 +${4 * lv}` },
+    { id: 'sun', name: '태양왕의 성직자', rarity: 'legend', rarityLabel: '전설', own: { atk: 1.5, goldPct: 1 }, ownDesc: lv => `보유: 공격 +${(1.5 * lv).toFixed(1)} · 골드 +${lv}%` },
+    { id: 'cat', name: '마법 고양이 술사', rarity: 'legend', rarityLabel: '전설', own: { atk: 1, crit: 0.2, goldPct: 1 }, ownDesc: lv => `보유: 공 +${lv} · 치명 +${(0.2 * lv).toFixed(1)}% · 골드 +${lv}%` }
   ];
 
   const PETS = [
-    { id: 'leafy', name: '잎새 요정', rarity: 'common', rarityLabel: '일반', own: { goldPct: 4 }, ownDesc: lv => `보유: 골드 +${4 * lv}%`, desc: lv => `동행: 골드 +${15 + (lv - 1) * 5}%` },
-    { id: 'puchi', name: '솜뭉치 강아지', rarity: 'common', rarityLabel: '일반', own: { atk: 2 }, ownDesc: lv => `보유: 공격 +${2 * lv}`, desc: lv => `동행: 공격 +${10 + (lv - 1) * 4}%` },
-    { id: 'drop', name: '이슬 슬라임 펫', rarity: 'common', rarityLabel: '일반', own: { hp: 15 }, ownDesc: lv => `보유: 체력 +${15 * lv}`, desc: lv => `동행: 체력 +${12 + (lv - 1) * 4}% · 회복 +${2 + (lv - 1)}` },
-    { id: 'amber', name: '호박 여우', rarity: 'rare', rarityLabel: '희귀', own: { crit: 0.6 }, ownDesc: lv => `보유: 치명타 +${(0.6 * lv).toFixed(1)}%`, desc: lv => `동행: 공격 +${18 + (lv - 1) * 6}% · 치명 +${5 + (lv - 1)}%` },
-    { id: 'owl', name: '달빛 부엉이', rarity: 'rare', rarityLabel: '희귀', own: { def: 1 }, ownDesc: lv => `보유: 방어 +${lv}`, desc: lv => `동행: 골드 +${30 + (lv - 1) * 8}% · 방어 +${3 + (lv - 1)}` },
-    { id: 'dragon', name: '별빛 아기용', rarity: 'legend', rarityLabel: '전설', own: { atk: 5, goldPct: 6 }, ownDesc: lv => `보유: 공격 +${5 * lv} · 골드 +${6 * lv}%`, desc: lv => `동행: 공 +${32 + (lv - 1) * 10}% · 골드 +${45 + (lv - 1) * 12}%` }
+    { id: 'leafy', name: '잎새 요정', rarity: 'common', rarityLabel: '일반', own: { goldPct: 1 }, ownDesc: lv => `보유: 골드 +${lv}%`, desc: () => '동행: 골드 +4%' },
+    { id: 'puchi', name: '솜뭉치 강아지', rarity: 'common', rarityLabel: '일반', own: { atk: 0.5 }, ownDesc: lv => `보유: 공격 +${(0.5 * lv).toFixed(1)}`, desc: () => '동행: 공격 +4%' },
+    { id: 'drop', name: '이슬 슬라임 펫', rarity: 'common', rarityLabel: '일반', own: { hp: 4 }, ownDesc: lv => `보유: 체력 +${4 * lv}`, desc: () => '동행: 체력 +4% · 회복 +1' },
+    { id: 'amber', name: '호박 여우', rarity: 'rare', rarityLabel: '희귀', own: { crit: 0.1 }, ownDesc: lv => `보유: 치명타 +${(0.1 * lv).toFixed(1)}%`, desc: () => '동행: 공격 +6% · 치명 +1%' },
+    { id: 'owl', name: '달빛 부엉이', rarity: 'rare', rarityLabel: '희귀', own: { goldPct: 1.5 }, ownDesc: lv => `보유: 골드 +${(1.5 * lv).toFixed(1)}%`, desc: () => '동행: 골드 +6% · 방어 +1' },
+    { id: 'bunny', name: '달토끼 요정', rarity: 'rare', rarityLabel: '희귀', own: { hp: 2, crit: 0.1 }, ownDesc: lv => `보유: 체력 +${2 * lv} · 치명 +${(0.1 * lv).toFixed(1)}%`, desc: () => '동행: 체력 +6% · 치명 +1%' },
+    { id: 'dragon', name: '별빛 아기용', rarity: 'legend', rarityLabel: '전설', own: { atk: 1, goldPct: 1.5 }, ownDesc: lv => `보유: 공격 +${lv} · 골드 +${(1.5 * lv).toFixed(1)}%`, desc: () => '동행: 공 +8% · 골드 +8% · 치명 +2%' },
+    { id: 'phoenix', name: '불꽃 아기봉황', rarity: 'legend', rarityLabel: '전설', own: { atk: 1, goldPct: 1 }, ownDesc: lv => `보유: 공격 +${lv} · 골드 +${lv}%`, desc: () => '동행: 공 +9% · 회복 +2' }
   ];
 
   const SKILLS = [
-    { id: 'fireball', name: '파이어볼', icon: '🔥', rarity: 'common', rarityLabel: '일반', cd: 4.0, kind: 'damage', target: 'single', maxTargets: 1, mult: 2.4, healRatio: 0, color: '#ff7b3b', own: { atk: 2 }, ownDesc: lv => `보유: 공격 +${2 * lv}`, desc: lv => `[단일] ${Math.round((2.4 + (lv - 1) * 0.28) * 100)}% 화염구` },
-    { id: 'wind', name: '윈드 커터', icon: '🌪️', rarity: 'common', rarityLabel: '일반', cd: 3.5, kind: 'damage', target: 'multi', maxTargets: 2, mult: 1.85, healRatio: 0, color: '#5be3b8', own: { crit: 0.5 }, ownDesc: lv => `보유: 치명타 +${(0.5 * lv).toFixed(1)}%`, desc: lv => `[다수 2체] ${Math.round((1.85 + (lv - 1) * 0.22) * 100)}% 참격` },
-    { id: 'heal', name: '새싹 치유', icon: '💚', rarity: 'common', rarityLabel: '일반', cd: 6.0, kind: 'heal', target: 'self', maxTargets: 0, mult: 0, healRatio: 0.22, color: '#6ee79c', own: { regen: 0.5 }, ownDesc: lv => `보유: 회복 +${Math.ceil(0.5 * lv)}`, desc: lv => `[자신] 체력 ${Math.round((0.22 + (lv - 1) * 0.04) * 100)}% 회복` },
-    { id: 'ice', name: '아이스 노바', icon: '❄️', rarity: 'rare', rarityLabel: '희귀', cd: 5.5, kind: 'damage', target: 'aoe', maxTargets: 99, mult: 2.1, healRatio: 0, color: '#6dd5ff', own: { hp: 18 }, ownDesc: lv => `보유: 체력 +${18 * lv}`, desc: lv => `[전체] ${Math.round((2.1 + (lv - 1) * 0.26) * 100)}% 빙결` },
-    { id: 'thunder', name: '썬더 스트라이크', icon: '⚡', rarity: 'rare', rarityLabel: '희귀', cd: 6.0, kind: 'damage', target: 'multi', maxTargets: 3, mult: 2.45, healRatio: 0, color: '#ffe066', own: { atk: 4 }, ownDesc: lv => `보유: 공격 +${4 * lv}`, desc: lv => `[다수 3체] ${Math.round((2.45 + (lv - 1) * 0.30) * 100)}% 낙뢰` },
-    { id: 'meteor', name: '스타라이트 메테오', icon: '☄️', rarity: 'legend', rarityLabel: '전설', cd: 8.0, kind: 'damage', target: 'aoe', maxTargets: 99, mult: 3.8, healRatio: 0, color: '#c9a6ff', own: { atk: 6, crit: 0.8 }, ownDesc: lv => `보유: 공 +${6 * lv} · 치명 +${(0.8 * lv).toFixed(1)}%`, desc: lv => `[전체] ${Math.round((3.8 + (lv - 1) * 0.48) * 100)}% 유성우` },
-    { id: 'blessing', name: '태양의 축복', icon: '✨', rarity: 'legend', rarityLabel: '전설', cd: 9.0, kind: 'hybrid', target: 'aoe', maxTargets: 99, mult: 2.0, healRatio: 0.35, color: '#ffd659', own: { hp: 25, def: 1 }, ownDesc: lv => `보유: 체력 +${25 * lv} · 방어 +${lv}`, desc: lv => `[전체·자신] 회복 ${Math.round((0.35 + (lv - 1) * 0.05) * 100)}% · ${Math.round((2.0 + (lv - 1) * 0.25) * 100)}%` }
+    { id: 'fireball', name: '파이어볼', icon: '🔥', rarity: 'common', rarityLabel: '일반', cd: 4.0, kind: 'damage', target: 'single', maxTargets: 1, mult: 2.4, healRatio: 0, color: '#ff7b3b', own: { atk: 0.5 }, ownDesc: lv => `보유: 공격 +${(0.5 * lv).toFixed(1)}`, desc: lv => `[단일] ${Math.round((2.4 + (lv - 1) * 0.28) * 100)}% 화염구` },
+    { id: 'wind', name: '윈드 커터', icon: '🌪️', rarity: 'common', rarityLabel: '일반', cd: 3.5, kind: 'damage', target: 'multi', maxTargets: 2, mult: 1.85, healRatio: 0, color: '#5be3b8', own: { crit: 0.1 }, ownDesc: lv => `보유: 치명타 +${(0.1 * lv).toFixed(1)}%`, desc: lv => `[다수 2체] ${Math.round((1.85 + (lv - 1) * 0.22) * 100)}% 참격` },
+    { id: 'heal', name: '새싹 치유', icon: '💚', rarity: 'common', rarityLabel: '일반', cd: 6.0, kind: 'heal', target: 'self', maxTargets: 0, mult: 0, healRatio: 0.22, color: '#6ee79c', own: { hp: 4 }, ownDesc: lv => `보유: 체력 +${4 * lv}`, desc: lv => `[자신] 체력 ${Math.round((0.22 + (lv - 1) * 0.04) * 100)}% 회복` },
+    { id: 'ice', name: '아이스 노바', icon: '❄️', rarity: 'rare', rarityLabel: '희귀', cd: 5.5, kind: 'damage', target: 'aoe', maxTargets: 99, mult: 2.1, healRatio: 0, color: '#6dd5ff', own: { hp: 5 }, ownDesc: lv => `보유: 체력 +${5 * lv}`, desc: lv => `[전체] ${Math.round((2.1 + (lv - 1) * 0.26) * 100)}% 빙결` },
+    { id: 'thunder', name: '썬더 스트라이크', icon: '⚡', rarity: 'rare', rarityLabel: '희귀', cd: 6.0, kind: 'damage', target: 'multi', maxTargets: 3, mult: 2.45, healRatio: 0, color: '#ffe066', own: { atk: 0.5 }, ownDesc: lv => `보유: 공격 +${(0.5 * lv).toFixed(1)}`, desc: lv => `[다수 3체] ${Math.round((2.45 + (lv - 1) * 0.30) * 100)}% 낙뢰` },
+    { id: 'poison', name: '맹독 가시', icon: '🌿', rarity: 'rare', rarityLabel: '희귀', cd: 5.0, kind: 'damage', target: 'multi', maxTargets: 3, mult: 2.25, healRatio: 0, color: '#6ee868', own: { crit: 0.2 }, ownDesc: lv => `보유: 치명타 +${(0.2 * lv).toFixed(1)}%`, desc: lv => `[다수 3체] ${Math.round((2.25 + (lv - 1) * 0.28) * 100)}% 독 가시` },
+    { id: 'meteor', name: '스타라이트 메테오', icon: '☄️', rarity: 'legend', rarityLabel: '전설', cd: 8.0, kind: 'damage', target: 'aoe', maxTargets: 99, mult: 3.8, healRatio: 0, color: '#c9a6ff', own: { atk: 1.5, crit: 0.2 }, ownDesc: lv => `보유: 공 +${(1.5 * lv).toFixed(1)} · 치명 +${(0.2 * lv).toFixed(1)}%`, desc: lv => `[전체] ${Math.round((3.8 + (lv - 1) * 0.48) * 100)}% 유성우` },
+    { id: 'blessing', name: '태양의 축복', icon: '✨', rarity: 'legend', rarityLabel: '전설', cd: 9.0, kind: 'hybrid', target: 'aoe', maxTargets: 99, mult: 2.0, healRatio: 0.35, color: '#ffd659', own: { hp: 8, goldPct: 1 }, ownDesc: lv => `보유: 체력 +${8 * lv} · 골드 +${lv}%`, desc: lv => `[전체·자신] 회복 ${Math.round((0.35 + (lv - 1) * 0.05) * 100)}% · ${Math.round((2.0 + (lv - 1) * 0.25) * 100)}%` },
+    { id: 'frost', name: '빙하 폭풍', icon: '🧊', rarity: 'legend', rarityLabel: '전설', cd: 8.5, kind: 'hybrid', target: 'aoe', maxTargets: 99, mult: 2.8, healRatio: 0.18, color: '#8ae8ff', own: { atk: 1, hp: 6, goldPct: 1 }, ownDesc: lv => `보유: 공 +${lv} · 체력 +${6 * lv} · 골드 +${lv}%`, desc: lv => `[전체·자신] 회복 ${Math.round((0.18 + (lv - 1) * 0.03) * 100)}% · ${Math.round((2.8 + (lv - 1) * 0.35) * 100)}%` }
   ];
 
   const SKIN_MAP = Object.fromEntries(SKINS.map(v => [v.id, v]));
@@ -46,6 +52,11 @@
   const DUPLICATE_REFUND = { common: 20, rare: 50, legend: 120 };
   const MAX_SUB_STAGE = 5;
   const bossGemReward = stage => 10 + Math.floor((stage - 1) / 2) * 2;
+  const isStageCleared = stage => Array.isArray(s.clearedStages) && s.clearedStages.includes(stage);
+  const stageBossGem = stage => {
+    const full = bossGemReward(stage);
+    return isStageCleared(stage) ? Math.max(1, Math.round(full * 0.2)) : full;
+  };
   const stageUnitHp = stage => Math.round((80 + Math.max(0, stage - 1) * 45) * 0.56);
   const bossUnitHp = stage => Math.round((80 + Math.max(0, stage - 1) * 45) * 3.1);
   const unitAtk = (stage, isBoss) => isBoss ? Math.round((8 + stage * 2.6) * 1.35) : Math.round(5 + stage * 1.8);
@@ -53,6 +64,7 @@
   const D = {
     gold: 100, gem: 50, atk: 10, hp: 150, playerHp: 150, def: 2, regen: 1, crit: 3, level: 1,
     enemy: 80, maxEnemy: 80, enemies: [], kills: 0, stage: 1, maxStage: 1, subStage: 1, bossActive: false, repeatStage: false,
+    clearedStages: [],
     ownedSkins: ['default'], skinLevels: { default: 1 }, equippedSkin: 'default',
     ownedPets: {}, equippedPet: null,
     ownedSkills: {}, equippedSkills: [null, null, null], autoSkill: true,
@@ -136,13 +148,14 @@
     const pet = getEquippedPet();
     const bonus = { atkPct: 0, hpPct: 0, goldPct: 0, crit: 0, def: 0, regen: 0 };
     if (!pet) return bonus;
-    const lv = s.ownedPets[pet.id] || 1;
-    if (pet.id === 'leafy') bonus.goldPct = 15 + (lv - 1) * 5;
-    if (pet.id === 'puchi') bonus.atkPct = 10 + (lv - 1) * 4;
-    if (pet.id === 'drop') { bonus.hpPct = 12 + (lv - 1) * 4; bonus.regen = 2 + (lv - 1); }
-    if (pet.id === 'amber') { bonus.atkPct = 18 + (lv - 1) * 6; bonus.crit = 5 + (lv - 1); }
-    if (pet.id === 'owl') { bonus.goldPct = 30 + (lv - 1) * 8; bonus.def = 3 + (lv - 1); }
-    if (pet.id === 'dragon') { bonus.atkPct = 32 + (lv - 1) * 10; bonus.goldPct = 45 + (lv - 1) * 12; bonus.crit = 8 + (lv - 1) * 2; }
+    if (pet.id === 'leafy') bonus.goldPct = 4;
+    if (pet.id === 'puchi') bonus.atkPct = 4;
+    if (pet.id === 'drop') { bonus.hpPct = 4; bonus.regen = 1; }
+    if (pet.id === 'amber') { bonus.atkPct = 6; bonus.crit = 1; }
+    if (pet.id === 'owl') { bonus.goldPct = 6; bonus.def = 1; }
+    if (pet.id === 'bunny') { bonus.hpPct = 6; bonus.crit = 1; }
+    if (pet.id === 'dragon') { bonus.atkPct = 8; bonus.goldPct = 8; bonus.crit = 2; }
+    if (pet.id === 'phoenix') { bonus.atkPct = 9; bonus.regen = 2; }
     return bonus;
   }
 
@@ -161,7 +174,8 @@
     for (const sk of SKINS) add(sk.own, s.skinLevels[sk.id] || 0);
     for (const pt of PETS) add(pt.own, s.ownedPets[pt.id] || 0);
     for (const kl of SKILLS) add(kl.own, s.ownedSkills[kl.id] || 0);
-    total.regen = Math.ceil(total.regen);
+    total.atk = Math.round(total.atk * 10) / 10;
+    total.regen = Math.floor(total.regen);
     return total;
   }
 
@@ -413,21 +427,26 @@
     document.querySelector('.enemy-hud>span').textContent = extraCount > 0 ? `${labelName} 외 ${extraCount}` : labelName;
     const enemyBar = document.querySelector('.bar.enemy'); if (enemyBar) enemyBar.classList.toggle('is-boss', Boolean(tgt && tgt.isBoss));
 
-    const gemAmt = bossGemReward(s.stage), bossBar = $('bossQuestBar'), bossPill = $('bossRewardText');
+    const gemAmt = stageBossGem(s.stage), cleared = isStageCleared(s.stage);
+    const rewardLabel = cleared
+      ? `${s.stage}-${MAX_SUB_STAGE} 재클리어 시 💎 ${gemAmt} (20%)`
+      : `${s.stage}-${MAX_SUB_STAGE} 최초 클리어 시 💎 ${gemAmt} 지급`;
+    const bossBar = $('bossQuestBar'), bossPill = $('bossRewardText');
     if (bossBar) bossBar.classList.toggle('is-boss', s.bossActive);
     if (s.bossActive) {
       $('killsText').textContent = `👑 ${s.stage}-${MAX_SUB_STAGE} 보스 라운드! (남은 적 ${alive.length}마리)`;
       $('questProgress').style.width = '100%';
-      if (bossPill) { bossPill.textContent = `${s.stage}-${MAX_SUB_STAGE} 보스 클리어 시 💎 ${gemAmt} 자동 지급`; bossPill.classList.add('active'); }
+      if (bossPill) { bossPill.textContent = rewardLabel; bossPill.classList.add('active'); }
     } else {
       $('killsText').textContent = `${stageLabel} / ${s.stage}-${MAX_SUB_STAGE}`;
       $('questProgress').style.width = Math.min((sub / MAX_SUB_STAGE) * 100, 100) + '%';
-      if (bossPill) { bossPill.textContent = `${s.stage}-${MAX_SUB_STAGE} 보스 클리어 시 💎 ${gemAmt} 자동 지급`; bossPill.classList.remove('active'); }
+      if (bossPill) { bossPill.textContent = rewardLabel; bossPill.classList.remove('active'); }
     }
 
     if ($('previousStage')) $('previousStage').disabled = s.stage <= 1;
     if ($('nextStage')) $('nextStage').disabled = s.stage >= s.maxStage;
     if ($('repeatStage')) { $('repeatStage').textContent = `↻ 반복: ${s.repeatStage ? 'ON' : 'OFF'}`; $('repeatStage').classList.toggle('on', s.repeatStage); }
+    if ($('stageModal') && !$('stageModal').classList.contains('hidden')) renderStageModal();
 
     if ($('upMult1')) $('upMult1').classList.toggle('active', upMult === 1);
     if ($('upMult10')) $('upMult10').classList.toggle('active', upMult === 10);
@@ -460,7 +479,10 @@
     s.playerHp = effStats().hp;
     emitThemeChange();
     save();
-    if (s.bossActive) showToast(`👑 ${s.stage}-${MAX_SUB_STAGE} 보스 + 호위대 등장! 클리어 시 💎 ${bossGemReward(s.stage)}`);
+    if (s.bossActive) {
+      const g = stageBossGem(s.stage), tag = isStageCleared(s.stage) ? '재클리어 20%' : '최초 클리어';
+      showToast(`👑 ${s.stage}-${MAX_SUB_STAGE} 보스 + 호위대 등장! (${tag} 💎 ${g})`);
+    }
     syncBattleCanvas(true);
   }
 
@@ -478,13 +500,20 @@
     const mult = effStats().goldMult;
     const baseGold = Math.round((34 + s.stage * 9) * mult);
     if (s.bossActive) {
-      const goldGain = baseGold * 3, gemGain = bossGemReward(s.stage);
+      const firstClear = !isStageCleared(s.stage);
+      const gemGain = stageBossGem(s.stage);
+      const goldGain = baseGold * 3;
+      if (firstClear) {
+        if (!Array.isArray(s.clearedStages)) s.clearedStages = [];
+        s.clearedStages.push(s.stage);
+      }
       s.gold += goldGain; s.gem += gemGain; s.subStage = 1; s.bossActive = false;
+      const clearTag = firstClear ? '최초 클리어' : '재클리어 20%';
       if (!s.repeatStage) {
         s.stage++; s.maxStage = Math.max(s.maxStage, s.stage);
-        showToast(`👑 보스 라운드 클리어! 💎 +${gemGain} · 🪙 +${goldGain} · ${s.stage}-1 진입!`);
+        showToast(`👑 ${clearTag}! 💎 +${gemGain} · 🪙 +${goldGain} · ${s.stage}-1 진입!`);
       } else {
-        showToast(`👑 보스 라운드 클리어! 💎 +${gemGain} · 🪙 +${goldGain} (${s.stage}-1 반복)`);
+        showToast(`👑 ${clearTag}! 💎 +${gemGain} · 🪙 +${goldGain} (${s.stage}-1 반복)`);
       }
       setTimeout(() => spawn(false, false), 1150);
       return;
@@ -575,8 +604,10 @@
       dispatchEvent(new CustomEvent('enemyAttack', { detail: { uid: en.uid, damage: dmg, isBoss: Boolean(en.isBoss) } }));
       if (!s.playerHp) {
         s.dead = true;
-        if (s.bossActive) { s.bossActive = false; s.subStage = MAX_SUB_STAGE - 1; showToast(`보스 라운드 실패! ${s.stage}-${s.subStage}에서 정비 후 재도전합니다.`); }
-        else showToast(`쓰러졌어요! ${s.stage}-${s.subStage}에서 다시 도전합니다.`);
+        const wasBoss = s.bossActive;
+        s.bossActive = false;
+        s.subStage = 1;
+        showToast(wasBoss ? `보스 라운드 실패! ${s.stage}-1부터 다시 도전합니다.` : `쓰러졌어요! ${s.stage}-1부터 다시 도전합니다.`);
         setTimeout(() => spawn(true, false), 1200);
         break;
       }
@@ -725,6 +756,12 @@
     }
     s.bossActive = s.subStage >= MAX_SUB_STAGE;
     s.repeatStage = Boolean(s.repeatStage);
+    if (Array.isArray(s.clearedStages)) {
+      s.clearedStages = Array.from(new Set(s.clearedStages.filter(n => Number.isInteger(n) && n >= 1)));
+    } else {
+      s.clearedStages = [];
+      for (let st = 1; st < s.maxStage; st++) s.clearedStages.push(st);
+    }
 
     s.ownedSkins = Array.isArray(s.ownedSkins) ? Array.from(new Set(['default', ...s.ownedSkins.filter(id => SKIN_MAP[id])])) : ['default'];
     s.skinLevels = s.skinLevels && typeof s.skinLevels === 'object' ? s.skinLevels : {};
@@ -821,13 +858,47 @@
   $('summon').onclick = () => loot(1);
   if ($('summon10')) $('summon10').onclick = () => loot(10);
 
-  function openModal(id) { const el = $(id); if (!el) return; el.classList.remove('hidden'); document.body.classList.add('modal-open'); }
+  function renderStageModal() {
+    const grid = $('stageGrid');
+    if (!grid) return;
+    const countEl = $('stageModalCount');
+    if (countEl) countEl.textContent = `최고 도달 ${s.maxStage}R · 원하는 스테이지를 선택해 바로 이동하세요`;
+    const frag = document.createDocumentFragment();
+    for (let st = 1; st <= s.maxStage; st++) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      const isCur = st === s.stage;
+      const cleared = isStageCleared(st);
+      btn.className = `stage-card${isCur ? ' current' : ''}${cleared ? ' cleared' : ''}`;
+      const badge = isCur ? '현재' : cleared ? '클리어' : st === s.maxStage ? '도전 중' : '미클리어';
+      const theme = getTheme(st);
+      const reward = stageBossGem(st);
+      const rewardLabel = cleared ? `재클리어 💎 ${reward}` : `최초 💎 ${reward}`;
+      btn.innerHTML = `<div class="stage-card-top"><span class="stage-card-num">${st}R</span><span class="stage-badge">${badge}</span></div><div class="stage-card-theme">${theme.name}</div><div class="stage-card-reward">${rewardLabel}</div>`;
+      if (isCur) {
+        btn.disabled = true;
+      } else {
+        btn.onclick = () => { changeStage(st); closeModal('stageModal'); };
+      }
+      frag.appendChild(btn);
+    }
+    grid.replaceChildren(frag);
+  }
+
+  function openModal(id) {
+    const el = $(id);
+    if (!el) return;
+    if (id === 'stageModal') renderStageModal();
+    el.classList.remove('hidden');
+    document.body.classList.add('modal-open');
+  }
   function closeModal(id) { const el = $(id); if (!el) return; el.classList.add('hidden'); if (!document.querySelector('.modal-backdrop:not(.hidden)')) document.body.classList.remove('modal-open'); }
 
   if ($('openStatModal')) $('openStatModal').onclick = () => openModal('statModal');
   if ($('openPetModal')) $('openPetModal').onclick = () => openModal('petModal');
   if ($('openSkillModal')) $('openSkillModal').onclick = () => openModal('skillModal');
   if ($('openSkinModal')) $('openSkinModal').onclick = () => openModal('skinModal');
+  if ($('openStageModal')) $('openStageModal').onclick = () => openModal('stageModal');
   if ($('gachaCloseBtn')) $('gachaCloseBtn').onclick = () => closeModal('gachaModal');
   if ($('gachaAgainBtn')) $('gachaAgainBtn').onclick = () => {
     const cnt = lastGachaCount === 10 ? 10 : 1;

@@ -2,7 +2,7 @@
 
 :root { --ink: #30345a; --purple: #7567dd; --line: #e9e4f3; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-body { margin: 0; padding: 20px; min-height: 100vh; background: #171b36; font-family: 'Gowun Dodum', sans-serif; color: var(--ink); overflow-x: hidden; }
+body { margin: 0; padding: 20px 20px 104px; min-height: 100vh; background: #171b36; font-family: 'Gowun Dodum', sans-serif; color: var(--ink); overflow-x: hidden; }
 body.modal-open { overflow: hidden; }
 button { font: inherit; cursor: pointer; }
 .hidden { display: none !important; }
@@ -30,9 +30,9 @@ header { min-height: 70px; padding: 10px 24px; display: flex; align-items: cente
 .enemy.is-boss i { background: linear-gradient(90deg, #e02b5b, #ffae34); }
 .pulse { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #75d1b6; margin-right: 4px; box-shadow: 0 0 8px #75d1b6; }
 
-.battle-bottom-bar { position: absolute; left: 16px; right: 16px; bottom: 12px; display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; z-index: 2; pointer-events: none; }
+.battle-bottom-bar { position: absolute; right: 16px; bottom: 12px; display: flex; justify-content: flex-end; align-items: flex-end; z-index: 2; pointer-events: none; }
 .battle-bottom-bar > * { pointer-events: auto; }
-.skill-bar { display: flex; align-items: center; gap: 7px; }
+.skill-bar { display: flex; align-items: center; justify-content: flex-end; gap: 7px; }
 .skill-slot { position: relative; width: 52px; height: 52px; border: 2px solid #ffffffbb; border-radius: 14px; background: #232d52cc; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; padding: 0; transition: transform 0.12s, border-color 0.15s; }
 .skill-slot:hover:not(:disabled) { transform: translateY(-2px); border-color: #ffe98a; }
 .skill-slot.empty { opacity: 0.65; border-style: dashed; cursor: default; }
@@ -43,11 +43,24 @@ header { min-height: 70px; padding: 10px 24px; display: flex; align-items: cente
 .skill-slot .sk-cd.hidden { display: none; }
 .auto-skill-btn { border: 1px solid #fff8; border-radius: 12px; padding: 8px 10px; background: #28385bc9; color: #fff; font-size: 11px; font-weight: bold; white-space: nowrap; }
 .auto-skill-btn.on { background: #439a86; border-color: #a8ffea; }
-.stage-controls { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
-.stage-controls button { border: 1px solid #fff8; border-radius: 12px; padding: 8px 10px; background: #28385bc9; color: #fff; font-size: 11px; font-weight: bold; white-space: nowrap; transition: background 0.15s, opacity 0.15s; }
-.stage-controls button:hover:not(:disabled) { background: #3a4f7cd6; }
-.stage-controls button:disabled { opacity: 0.42; cursor: not-allowed; }
-.stage-controls button.on { background: #6655c8; border-color: #d8d1ff; }
+.stage-controls-bar { padding: 10px 24px; background: #f6f2ff; border-bottom: 1px solid var(--line); display: flex; justify-content: center; }
+.stage-controls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 100%; max-width: 560px; }
+.stage-controls button { border: 1px solid #ddd5f0; border-radius: 12px; padding: 9px 10px; background: #fff; color: var(--ink); font-size: 12px; font-weight: bold; white-space: nowrap; box-shadow: 0 2px 0 #e7e0f5; transition: background 0.15s, transform 0.12s, opacity 0.15s; }
+.stage-controls button:hover:not(:disabled) { background: #f0ebff; transform: translateY(-1px); }
+.stage-controls button:disabled { opacity: 0.42; cursor: not-allowed; box-shadow: none; }
+.stage-controls button.on { background: #6655c8; border-color: #5442b8; color: #fff; box-shadow: 0 2px 0 #4837a3; }
+.stage-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.stage-card { border: 2px solid var(--line); border-radius: 14px; background: #fff; padding: 11px 12px; text-align: left; display: flex; flex-direction: column; gap: 4px; transition: transform 0.12s, border-color 0.15s, box-shadow 0.15s; }
+.stage-card:hover:not(.current) { transform: translateY(-2px); border-color: #8f7fe8; box-shadow: 0 4px 10px rgba(90, 75, 175, 0.14); }
+.stage-card.current { border-color: #6655c8; background: #f3efff; cursor: default; }
+.stage-card.cleared:not(.current) { border-color: #b7e4c7; background: #f7fcf9; }
+.stage-card-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.stage-card-num { font-family: Jua, sans-serif; font-size: 16px; color: #363062; }
+.stage-badge { font-size: 10px; font-weight: bold; padding: 2px 6px; border-radius: 99px; background: #ebe5fa; color: #4f469e; white-space: nowrap; }
+.stage-card.cleared .stage-badge { background: #d8f3dc; color: #2d6a4f; }
+.stage-card.current .stage-badge { background: #6655c8; color: #fff; }
+.stage-card-theme { font-size: 12px; color: #6c688a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stage-card-reward { font-size: 11px; color: #5b4d9e; font-weight: bold; margin-top: 2px; }
 
 .attack-pop { position: absolute; left: 56%; top: 40%; color: #fff8b5; font-family: Jua, sans-serif; font-size: 30px; text-shadow: 0 3px 0 #b4546c; opacity: 0; pointer-events: none; }
 .player-hit-pop { position: absolute; left: 18%; top: 44%; color: #ffbec7; font-family: Jua, sans-serif; font-size: 26px; text-shadow: 0 3px 0 #8e405b; opacity: 0; pointer-events: none; transition: opacity 0.15s, transform 0.35s; }
@@ -93,16 +106,17 @@ header { min-height: 70px; padding: 10px 24px; display: flex; align-items: cente
 .mult-btn { border: 0; border-radius: 7px; padding: 5px 12px; background: transparent; color: #6c6496; font-size: 13px; font-weight: bold; }
 .mult-btn.active { background: #7567dd; color: #fff; }
 
-.menu-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 0 24px 18px; }
-.menu-btn { display: flex; align-items: center; gap: 10px; padding: 11px 13px; border: 2px solid var(--line); border-radius: 15px; background: #fff; text-align: left; box-shadow: 0 3px 0 #ebe5f5; transition: transform 0.12s, border-color 0.15s; }
+.menu-bar { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); width: min(1240px, calc(100% - 24px)); display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 8px 10px; background: rgba(255, 253, 247, 0.94); backdrop-filter: blur(10px); border: 2px solid #fff; border-radius: 18px; box-shadow: 0 10px 30px rgba(8, 12, 34, 0.34); z-index: 15; }
+.menu-btn { display: flex; align-items: center; justify-content: center; gap: 9px; min-width: 0; padding: 9px 10px; border: 2px solid var(--line); border-radius: 13px; background: #fff; text-align: left; box-shadow: 0 2px 0 #ebe5f5; transition: transform 0.12s, border-color 0.15s; }
 .menu-btn:hover { transform: translateY(-2px); }
 .menu-btn.stat-menu { border-color: #f3dcbf; background: #fff9f0; }
 .menu-btn.pet { border-color: #ccecd9; background: #f2fbf6; }
 .menu-btn.skill { border-color: #d6e6fa; background: #f5f9ff; }
 .menu-btn.skin { border-color: #e6dcf8; background: #faf7ff; }
-.menu-ico { font-size: 22px; width: 38px; height: 38px; border-radius: 11px; display: flex; align-items: center; justify-content: center; background: #fff; flex-shrink: 0; }
-.menu-text b { display: block; font-size: 15px; color: var(--ink); line-height: 1.2; }
-.menu-text small { font-size: 12px; color: #6f6d8b; }
+.menu-ico { font-size: 21px; width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: #fff; flex-shrink: 0; }
+.menu-text { min-width: 0; }
+.menu-text b { display: block; font-size: 14px; color: var(--ink); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.menu-text small { display: block; font-size: 11px; color: #6f6d8b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .modal-backdrop { position: fixed; inset: 0; background: rgba(18, 22, 46, 0.58); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 20; }
 .modal-card { width: min(760px, 100%); max-height: 82vh; background: #fffdf7; border-radius: 22px; border: 3px solid #fff; box-shadow: 0 20px 60px rgba(8, 12, 34, 0.45); display: flex; flex-direction: column; overflow: hidden; }
@@ -141,7 +155,7 @@ header { min-height: 70px; padding: 10px 24px; display: flex; align-items: cente
 
 /* 뽑기 연출 모달 */
 .gacha-backdrop { background: rgba(14, 16, 38, 0.78); z-index: 40; }
-.gacha-stage { position: relative; width: min(360px, 90vw); min-height: 310px; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: visible; }
+.gacha-stage { position: relative; width: min(440px, 94vw); min-height: 310px; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: visible; }
 .gacha-rays { position: absolute; width: 320px; height: 320px; border-radius: 50%; background: conic-gradient(from 0deg, rgba(255,255,255,0.22), transparent 22%, rgba(255,255,255,0.18) 45%, transparent 70%); animation: gachaSpin 3.5s linear infinite; pointer-events: none; opacity: 0.7; }
 .gacha-stage.miss .gacha-rays { opacity: 0.15; }
 .gacha-stage.rare .gacha-rays { background: conic-gradient(from 0deg, rgba(110,210,255,0.45), transparent 25%, rgba(165,130,255,0.45) 55%, transparent 80%); }
@@ -150,7 +164,7 @@ header { min-height: 70px; padding: 10px 24px; display: flex; align-items: cente
 .gacha-stage.rare .gacha-orb { background: radial-gradient(circle at 35% 35%, #fff, #70d6ff 55%, #4d47c3); box-shadow: 0 0 46px rgba(100,210,255,0.9); }
 .gacha-stage.legend .gacha-orb { background: radial-gradient(circle at 35% 35%, #fffdf0, #ffd859 55%, #e87a1a); box-shadow: 0 0 58px rgba(255,220,90,1); }
 .gacha-stage.miss .gacha-orb { background: radial-gradient(circle at 35% 35%, #f0f0f5, #9fa3b5 60%, #5e6275); box-shadow: 0 0 22px rgba(140,145,170,0.5); }
-.gacha-result { position: relative; z-index: 3; width: 100%; background: #fffdf7; border: 4px solid #fff; border-radius: 24px; padding: 20px 18px; text-align: center; box-shadow: 0 18px 50px rgba(0,0,0,0.45); animation: popReveal 0.35s cubic-bezier(.22,1.4,.4,1); }
+.gacha-result { position: relative; z-index: 3; width: 100%; background: #fffdf7; border: 4px solid #fff; border-radius: 24px; padding: 18px 14px; text-align: center; box-shadow: 0 18px 50px rgba(0,0,0,0.45); animation: popReveal 0.35s cubic-bezier(.22,1.4,.4,1); overflow: hidden; }
 .gacha-stage.legend .gacha-result { border-color: #ffd95a; box-shadow: 0 0 35px rgba(255,215,85,0.75); }
 .gacha-stage.rare .gacha-result { border-color: #79ccff; }
 .gacha-badge { display: inline-block; padding: 3px 12px; border-radius: 999px; font-size: 12px; font-weight: bold; background: #eeeafd; color: #6257c1; margin-bottom: 10px; }
@@ -159,16 +173,17 @@ header { min-height: 70px; padding: 10px 24px; display: flex; align-items: cente
 .gacha-stage.legend .gacha-badge { background: linear-gradient(90deg, #ffe270, #ffb84d); color: #6d3d00; }
 .gacha-preview { width: 112px; height: 112px; margin: 0 auto 10px; border-radius: 20px; background: #f5f2ff; display: flex; align-items: center; justify-content: center; font-size: 56px; overflow: hidden; border: 3px solid #eae4fa; }
 .gacha-preview img { width: 100%; height: 100%; object-fit: contain; }
-.gacha-multi-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 8px 0 12px; }
-.gm-cell { border-radius: 10px; background: #f5f2ff; border: 2px solid #e4dcf7; padding: 5px 3px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 9px; line-height: 1.15; }
+.gacha-multi-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; margin: 8px 0 12px; width: 100%; }
+.gm-cell { min-width: 0; overflow: hidden; border-radius: 10px; background: #f5f2ff; border: 2px solid #e4dcf7; padding: 5px 3px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10px; line-height: 1.2; }
 .gm-cell.miss { background: #f2f3f7; border-color: #dde0e8; color: #7a7f91; }
 .gm-cell.rare { background: #ebf7ff; border-color: #82ceff; }
 .gm-cell.legend { background: #fff9e3; border-color: #ffd34e; box-shadow: 0 0 8px rgba(255,211,78,0.45); }
-.gm-cell img { width: 32px; height: 32px; object-fit: contain; }
-.gm-cell .gm-ico { font-size: 22px; line-height: 32px; height: 32px; }
-.gm-cell b { font-size: 9px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.gacha-result h3 { margin: 0 0 6px; font-size: 22px; color: #36325b; }
-.gacha-result p { margin: 0 0 14px; font-size: 13px; color: #6f6d8c; }
+.gm-cell img { width: 32px; height: 32px; object-fit: contain; flex-shrink: 0; }
+.gm-cell .gm-ico { font-size: 22px; line-height: 32px; height: 32px; flex-shrink: 0; }
+.gm-cell b { display: block; width: 100%; min-width: 0; font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; }
+.gm-cell small { display: block; width: 100%; min-width: 0; font-size: 9px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; }
+.gacha-result h3 { margin: 0 0 6px; font-size: 21px; color: #36325b; overflow-wrap: break-word; }
+.gacha-result p { margin: 0 0 14px; font-size: 13px; color: #6f6d8c; overflow-wrap: break-word; }
 .gacha-actions { display: flex; gap: 8px; justify-content: center; }
 .gacha-again, .gacha-ok { border: 0; border-radius: 12px; padding: 10px 14px; font-weight: bold; font-size: 12px; }
 .gacha-again { background: #7567dd; color: #fff; }
@@ -194,11 +209,10 @@ footer { text-align: center; padding: 12px; background: #f1edf8; color: #918ca8;
 @media (max-width: 900px) {
   .stats { grid-template-columns: repeat(3, 1fr); }
   .upgrades { grid-template-columns: repeat(2, 1fr); }
-  .menu-bar { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 650px) {
-  body { padding: 0; }
-  .game-shell { border: 0; border-radius: 0; min-height: 100vh; }
+  body { padding: 0 0 calc(86px + env(safe-area-inset-bottom)); }
+  .game-shell { border: 0; border-radius: 0; min-height: calc(100vh - 86px); }
   header { padding: 12px 14px; flex-wrap: wrap; }
   .brand { font-size: 19px; }
   .header-right { width: 100%; justify-content: space-between; }
@@ -206,11 +220,12 @@ footer { text-align: center; padding: 12px; background: #f1edf8; color: #918ca8;
   .battle-hud { font-size: 11px; top: 10px; left: 12px; right: 12px; }
   .battle-hud > b { font-size: 14px; }
   .player-hud, .enemy-hud { top: 44px; font-size: 11px; }
-  .battle-bottom-bar { left: 10px; right: 10px; bottom: 10px; flex-direction: column; align-items: stretch; gap: 7px; }
+  .battle-bottom-bar { right: 10px; bottom: 10px; }
   .skill-slot { width: 44px; height: 44px; border-radius: 12px; }
   .skill-slot .sk-ico { font-size: 20px; }
-  .stage-controls { justify-content: space-between; }
-  .stage-controls button { flex: 1; padding: 7px 6px; font-size: 11px; }
+  .stage-controls-bar { padding: 8px 12px; }
+  .stage-controls { gap: 6px; max-width: none; }
+  .stage-controls button { padding: 8px 4px; font-size: 11px; }
   .stats { padding: 10px 0 14px; grid-template-columns: repeat(2, 1fr); gap: 8px; }
   .stats .stat:last-child { grid-column: span 2; }
   .upgrades { grid-template-columns: repeat(2, 1fr); gap: 8px; }
@@ -223,13 +238,13 @@ footer { text-align: center; padding: 12px; background: #f1edf8; color: #918ca8;
   .summon-card { padding: 11px 12px; }
   .summon-btns { width: 100%; margin-left: 0; }
   .summon-card button { flex: 1; padding: 8px 10px; font-size: 13px; }
-  .menu-bar { padding: 0 14px 16px; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .menu-btn { padding: 10px 11px; gap: 8px; }
-  .menu-ico { width: 36px; height: 36px; font-size: 20px; }
-  .menu-text b { font-size: 14px; }
-  .menu-text small { font-size: 12px; }
+  .menu-bar { left: 0; right: 0; bottom: 0; transform: none; width: 100%; border-radius: 16px 16px 0 0; border-bottom: 0; padding: 7px 6px calc(7px + env(safe-area-inset-bottom)); gap: 5px; }
+  .menu-btn { flex-direction: column; align-items: center; text-align: center; padding: 6px 3px; gap: 2px; border-radius: 12px; }
+  .menu-ico { width: 30px; height: 30px; font-size: 18px; border-radius: 9px; }
+  .menu-text b { font-size: 11px; }
+  .menu-text small { font-size: 10px; }
   .modal-backdrop { align-items: flex-end; padding: 0; }
   .gacha-backdrop { align-items: center; padding: 16px; }
   .modal-card { width: 100%; max-height: 85vh; border-radius: 22px 22px 0 0; border-bottom: 0; }
-  .skill-grid, .pet-grid, .skin-grid { grid-template-columns: repeat(2, 1fr); }
+  .skill-grid, .pet-grid, .skin-grid, .stage-grid { grid-template-columns: repeat(2, 1fr); }
 }
