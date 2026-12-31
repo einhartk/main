@@ -134,6 +134,47 @@ function tryAutoSubmitLocalGuardianScore() {
   } catch {}
 }
 
+function countMapWeight(obj) {
+  if (!obj || typeof obj !== 'object') return 0;
+  let total = 0;
+  for (const val of Object.values(obj)) {
+    if (typeof val === 'number') total += Math.max(0, val);
+    else if (val && typeof val === 'object') {
+      total += 1 + Math.max(0, Number(val.lv || val.level || val.count || 0));
+    } else if (val) {
+      total += 1;
+    }
+  }
+  return total;
+}
+
+function getProgressTuple(data) {
+  if (!data || typeof data !== 'object') return [0, 0, 0, 0, 0, 0, 0];
+  const maxStage = Math.max(Number(data.maxStage) || 1, Number(data.stage) || 1);
+  const level = Number(data.level) || 1;
+  const cleared = Array.isArray(data.clearedStages) ? data.clearedStages.length : 0;
+  const skins = Array.isArray(data.ownedSkins) ? data.ownedSkins.length : 0;
+  const allies = countMapWeight(data.ownedAllies);
+  const pets = countMapWeight(data.ownedPets);
+  const skills = countMapWeight(data.ownedSkills);
+  const gears = countMapWeight(data.ownedGears);
+  const assetScore = skins * 100 + allies * 30 + pets * 20 + skills * 20 + gears * 15;
+  const kills = Number(data.kills) || 0;
+  const currency = (Number(data.gold) || 0) + (Number(data.gem) || 0) * 10;
+  const lastSeenAt = Number(data.lastSeenAt) || 0;
+  return [maxStage, level, cleared, assetScore, kills, currency, lastSeenAt];
+}
+
+// 양수면 a(클라우드)가 상향 진도, 음수면 b(로컬)가 상향 진도
+function compareProgress(a, b) {
+  const ta = getProgressTuple(a);
+  const tb = getProgressTuple(b);
+  for (let i = 0; i < ta.length; i++) {
+    if (ta[i] !== tb[i]) return ta[i] - tb[i];
+  }
+  return 0;
+}
+
 async function syncOnLogin(user) {
   try {
     const ref = doc(db, 'users', user.uid);
@@ -150,9 +191,7 @@ async function syncOnLogin(user) {
       try {
         const loc = JSON.parse(localJson);
         const cld = JSON.parse(cloudJson);
-        const locScore = (Number(loc.lastSeenAt) || 0);
-        const cldScore = (Number(cld.lastSeenAt) || 0);
-        if (cldScore > locScore + 3000) {
+        if (compareProgress(cld, loc) > 0) {
           localStorage.setItem(SAVE_KEY, cloudJson);
           lastSyncedJson = cloudJson;
           location.reload();

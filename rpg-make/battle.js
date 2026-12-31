@@ -94,9 +94,15 @@
   const allyImgs = Object.fromEntries(ALLY_IDS.map(id => [id, loadImg(`assets/ally-${id}.png`)]));
   const allyAttackImgs = Object.fromEntries(ALLY_IDS.map(id => [id, loadOptionalImg(`assets/ally-${id}-attack.png`)]));
   const allyHitImgs = Object.fromEntries(ALLY_IDS.map(id => [id, loadOptionalImg(`assets/ally-${id}-hit.png`)]));
+  const allySkillImgs = Object.fromEntries(ALLY_IDS.map(id => [id, loadOptionalImg(`assets/ally-${id}-skill.png`)]));
   function getAllySprite(id, pose) {
     const base = allyImgs[id];
-    if (pose === 'attack') {
+    if (pose === 'skill') {
+      const sk = allySkillImgs[id];
+      if (sk && sk.dataset.ok === '1' && sk.naturalWidth > 0) return sk;
+      const a = allyAttackImgs[id];
+      if (a && a.dataset.ok === '1' && a.naturalWidth > 0) return a;
+    } else if (pose === 'attack') {
       const a = allyAttackImgs[id];
       if (a && a.dataset.ok === '1' && a.naturalWidth > 0) return a;
     } else if (pose === 'hit') {
@@ -115,7 +121,7 @@
   function ensureAllyAnim(id) {
     let st = allyAnimMap.get(id);
     if (!st) {
-      st = { wx: -0.22, wz: 0.50, lunge: 0, lungeDur: 0.28, hurt: 0, hurtDur: 0.24, recoil: 0 };
+      st = { wx: -0.22, wz: 0.50, lunge: 0, lungeDur: 0.28, cast: 0, castDur: 0.62, castColor: '#59f2c8', hurt: 0, hurtDur: 0.24, recoil: 0 };
       allyAnimMap.set(id, st);
     }
     return st;
@@ -370,35 +376,83 @@
 
   addEventListener('allySkill', ({ detail }) => {
     if (!detail || !detail.allyId) return;
-    const st = ensureAllyAnim(detail.allyId);
-    st.lunge = st.lungeDur;
+    const aid = detail.allyId;
+    const st = ensureAllyAnim(aid);
     const ap = project(st.wx, st.wz, 62);
-    spawnImpactRing(ap.sx, ap.sy, '#59f2c8', 84 * ap.scale, 6);
-    spawnBurst(ap.sx, ap.sy, '#ffe47a', 12, ap.scale, 'star', 160);
+    const themeColor = aid === 'aria' ? '#4ade80' : aid === 'kain' ? '#c084fc' : '#59f2c8';
+    const accentColor = aid === 'aria' ? '#bbf7d0' : aid === 'kain' ? '#fb7185' : '#ffe47a';
+    const hitIcon = aid === 'aria' ? '🏹' : aid === 'kain' ? '🗡️' : '🛡️';
+    st.cast = st.castDur;
+    st.castColor = themeColor;
+    st.lunge = 0;
+
+    spawnImpactRing(ap.sx, ap.sy, themeColor, 86 * ap.scale, 5.5);
+    if (aid === 'aria') {
+      spawnBurst(ap.sx, ap.sy, '#86efac', 10, ap.scale, 'leaf', 145);
+      spawnBurst(ap.sx, ap.sy, '#d9f99d', 8, ap.scale, 'spark', 175);
+    } else if (aid === 'kain') {
+      spawnBurst(ap.sx, ap.sy, '#a855f7', 10, ap.scale, 'smoke', 110);
+      spawnBurst(ap.sx, ap.sy, '#fb7185', 10, ap.scale, 'flare', 180);
+    } else {
+      spawnBurst(ap.sx, ap.sy, '#ffe47a', 12, ap.scale, 'star', 160);
+      spawnBurst(ap.sx, ap.sy, '#6ee7b7', 6, ap.scale, 'plus', 115);
+    }
+
     if (detail.skillName) {
-      spawnSkillBanner(st.wx, st.wz, 180, detail.skillName, '#66f7d2');
+      spawnSkillBanner(st.wx, st.wz, 180, detail.skillName, themeColor);
     }
     if (detail.heal > 0) {
       spawnFloater(st.wx, st.wz, 128, `+${detail.heal} HP`, '#7dffb2', 20);
+      for (let i = 0; i < 6; i++) {
+        addParticle({
+          kind: 'plus',
+          x: ap.sx + (Math.random() - 0.5) * 44 * ap.scale,
+          y: ap.groundY - 12 * ap.scale,
+          vx: (Math.random() - 0.5) * 24,
+          vy: -(68 + Math.random() * 55) * ap.scale,
+          gravity: -15,
+          drag: 0.97,
+          life: 0.58 + Math.random() * 0.25,
+          maxLife: 0.83,
+          r: 6.5 * ap.scale,
+          color: '#7dffb2',
+          glow: true
+        });
+      }
     }
     const hitEnemy = enemies.find(e => e.uid === detail.uid) || enemies.find(e => !e.dead) || enemies[0];
     if (hitEnemy) {
       hitEnemy.hurt = hitEnemy.hurtDur;
-      hitEnemy.knock = 0.095;
+      hitEnemy.knock = aid === 'luna' ? 0.115 : 0.085;
       const ep = project(hitEnemy.wx, hitEnemy.wz, hitEnemy.isBoss ? 86 : 62);
       if (detail.dead) {
         hitEnemy.dead = true;
         hitEnemy.deathTimer = 0.45;
       }
-      spawnImpactRing(ep.sx, ep.sy, '#66f7d2', 88 * ep.scale, 7);
-      spawnBurst(ep.sx, ep.sy, '#ffe678', 14, ep.scale, 'star', 185);
-      shake = Math.max(shake, 0.14);
+      effects.push({
+        id: `ally_${aid}`,
+        color: themeColor,
+        accent: accentColor,
+        t: 0,
+        dur: aid === 'aria' ? 0.62 : 0.54,
+        hx: st.wx,
+        hz: st.wz,
+        impacts: new Set(),
+        targets: [{ wx: hitEnemy.wx, wz: hitEnemy.wz, isBoss: hitEnemy.isBoss }]
+      });
+      spawnImpactRing(ep.sx, ep.sy, themeColor, 92 * ep.scale, 6.5);
+      spawnBurst(ep.sx, ep.sy, accentColor, 14, ep.scale, aid === 'kain' ? 'flare' : aid === 'aria' ? 'spark' : 'star', 195);
+      shake = Math.max(shake, aid === 'luna' ? 0.19 : 0.16);
+      if (aid === 'kain') {
+        flashAlpha = Math.max(flashAlpha, 0.12);
+        flashColor = '#e9d5ff';
+      }
       spawnFloater(
         hitEnemy.wx,
         hitEnemy.wz,
         hitEnemy.isBoss ? 156 : 120,
-        `🛡️ ${detail.damage}`,
-        '#7efce0',
+        `${hitIcon} ${detail.damage}`,
+        accentColor,
         25
       );
     }
@@ -498,8 +552,16 @@
   addEventListener('bossSkill', ({ detail }) => {
     const en = enemies.find(e => e.uid === detail.uid);
     const col = detail.color || '#ff7c98';
+    const bType = ((detail.type ?? (en ? en.type : 0)) % 10 + 10) % 10;
     const Wc = c.clientWidth || 720, Hc = c.clientHeight || 400;
-    shake = Math.max(shake, detail.targetMode === 'all' ? 0.34 : 0.26);
+    shake = Math.max(shake, detail.targetMode === 'all' ? 0.36 : 0.28);
+    flashAlpha = Math.max(flashAlpha, 0.13);
+    flashColor = col;
+
+    const bossParticleKind = [
+      'bubble', 'dot', 'spark', 'shard', 'shard',
+      'smoke', 'shard', 'flare', 'star', 'flare'
+    ][bType] || 'star';
 
     if (en) {
       en.lunge = en.lungeDur;
@@ -512,26 +574,28 @@
         vy: 0,
         gravity: 0,
         drag: 1,
-        life: 0.48,
-        maxLife: 0.48,
-        r: 20 * ep.scale,
-        rEnd: 120 * ep.scale,
-        lineWidth: 5,
+        life: 0.52,
+        maxLife: 0.52,
+        r: 22 * ep.scale,
+        rEnd: 132 * ep.scale,
+        lineWidth: 5.5,
         color: col,
         glow: true
       });
-      spawnBurst(ep.sx, ep.sy - 48 * ep.scale, col, 14, ep.scale, 'star', 160);
+      spawnBurst(ep.sx, ep.sy - 54 * ep.scale, col, 16, ep.scale, bossParticleKind, 175);
       if (detail.name) {
         spawnSkillBanner(en.wx, en.wz, en.isBoss ? 198 : 150, `${detail.icon || '💥'} ${detail.name}`, col);
       }
     }
 
     const hitList = Array.isArray(detail.hits) ? detail.hits : [];
+    const targetCoords = [];
     for (const h of hitList) {
       const isAllyHit = h.target === 'ally' && h.allyId;
       const targetState = isAllyHit ? ensureAllyAnim(h.allyId) : heroState;
       targetState.hurt = targetState.hurtDur;
       targetState.recoil = 0.085;
+      targetCoords.push({ wx: targetState.wx, wz: targetState.wz });
 
       const tp = project(targetState.wx, targetState.wz, 68, Wc, Hc);
       addParticle({
@@ -542,15 +606,15 @@
         vy: 0,
         gravity: 0,
         drag: 1,
-        life: 0.38,
-        maxLife: 0.38,
-        r: 16 * tp.scale,
-        rEnd: 78 * tp.scale,
-        lineWidth: 3.5,
+        life: 0.42,
+        maxLife: 0.42,
+        r: 18 * tp.scale,
+        rEnd: 88 * tp.scale,
+        lineWidth: 4,
         color: col,
         glow: true
       });
-      spawnBurst(tp.sx, tp.sy, col, 12, tp.scale, 'spark', 150);
+      spawnBurst(tp.sx, tp.sy, col, 14, tp.scale, bossParticleKind, 165);
       slashes.push({
         wx: targetState.wx,
         wz: targetState.wz,
@@ -571,6 +635,19 @@
         col,
         28
       );
+    }
+
+    if (en && targetCoords.length > 0) {
+      effects.push({
+        id: `boss_${bType}`,
+        color: col,
+        t: 0,
+        dur: 0.68,
+        hx: en.wx,
+        hz: en.wz,
+        impacts: new Set(),
+        targets: targetCoords
+      });
     }
   });
 
@@ -1028,22 +1105,50 @@
     const st = ensureAllyAnim(ally.id);
     const isDead = Boolean(ally.dead || (Number.isFinite(ally.hp) && ally.hp <= 0));
     const lungeP = st.lunge > 0 ? 1 - st.lunge / st.lungeDur : 0;
-    const lungeOffset = (!isDead && st.lunge > 0) ? Math.sin(lungeP * Math.PI) * 0.14 : 0;
+    const castWave = st.cast > 0 ? Math.sin((1 - st.cast / st.castDur) * Math.PI) : 0;
+    const castLift = (!isDead && st.cast > 0) ? castWave * 14 * 0.92 : 0;
+    const isArcher = ally.id === 'aria';
+    const isRogue = ally.id === 'kain';
+    const wave = (!isDead && st.lunge > 0) ? Math.sin(lungeP * Math.PI) : 0;
+    const lungeOffset = isArcher
+      ? -wave * 0.052 // 궁수: 앞으로 박치기하지 않고 뒤로 살짝 사격 반동
+      : isRogue
+        ? wave * 0.17 // 도적: 빠른 근접 돌진
+        : wave * 0.11; // 기사: 묵직한 방패 전진
     const recoilOffset = -st.recoil;
-    const p = project(st.wx + lungeOffset + recoilOffset, st.wz, 0, W, H);
+    const p = project(st.wx + lungeOffset + recoilOffset, st.wz, castLift, W, H);
     const bob = isDead ? 0 : Math.sin(t * 5.6 + 1.2) * 2.8 * p.scale;
-    const drawSize = 152 * p.scale;
-    const pose = (isDead || st.hurt > 0) ? 'hit' : st.lunge > 0 ? 'attack' : 'idle';
+    const drawSize = (st.cast > 0 ? 168 : 152) * p.scale;
+    const pose = (isDead || st.hurt > 0)
+      ? 'hit'
+      : st.cast > 0
+        ? 'skill'
+        : st.lunge > 0
+          ? 'attack'
+          : 'idle';
     const img = getAllySprite(ally.id, pose);
 
     let sx = 1, sy = 1, rot = 0;
     if (isDead) {
       rot = -0.22;
+    } else if (st.cast > 0) {
+      sx = 1 - castWave * 0.04;
+      sy = 1 + castWave * 0.09;
+      rot = isArcher ? -castWave * 0.06 : castWave * 0.05;
     } else if (st.lunge > 0) {
-      const wave = Math.sin(lungeP * Math.PI);
-      sx = 1 + wave * 0.12;
-      sy = 1 - wave * 0.06;
-      rot = wave * 0.12;
+      if (isArcher) {
+        sx = 1 - wave * 0.03;
+        sy = 1 + wave * 0.03;
+        rot = -wave * 0.055; // 활 시위 당길 때 살짝 들리는 반동 각도
+      } else if (isRogue) {
+        sx = 1 + wave * 0.11;
+        sy = 1 - wave * 0.05;
+        rot = wave * 0.13;
+      } else {
+        sx = 1 + wave * 0.08;
+        sy = 1 - wave * 0.04;
+        rot = wave * 0.06;
+      }
     } else if (st.hurt > 0) {
       const hw = st.hurt / st.hurtDur;
       sx = 1 - hw * 0.08;
@@ -1059,7 +1164,19 @@
     if (isDead) x.globalAlpha = 0.45;
     x.fillStyle = 'rgba(18, 26, 48, 0.30)';
     x.beginPath(); x.ellipse(p.sx, p.groundY + 2, 36 * p.scale, 9 * p.scale, 0, 0, Math.PI * 2); x.fill();
-    x.translate(p.sx, p.groundY + 6 * p.scale + bob);
+    if (!isDead && st.cast > 0) {
+      // 스킬 시전 테마 오라 글로우
+      x.save();
+      x.globalCompositeOperation = 'lighter';
+      x.globalAlpha = 0.55 * castWave;
+      const aura = x.createRadialGradient(p.sx, p.sy - drawSize * 0.44, 6, p.sx, p.sy - drawSize * 0.44, drawSize * 0.62);
+      aura.addColorStop(0, st.castColor || '#59f2c8');
+      aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      x.fillStyle = aura;
+      x.beginPath(); x.arc(p.sx, p.sy - drawSize * 0.44, drawSize * 0.62, 0, Math.PI * 2); x.fill();
+      x.restore();
+    }
+    x.translate(p.sx, p.groundY + 6 * p.scale + bob - castLift * p.scale);
     x.rotate(rot);
     x.scale(sx, sy);
     if (img && img.complete && img.naturalWidth > 0) {
@@ -1541,6 +1658,208 @@
         }
         x.strokeStyle = '#c8f6ff'; x.lineWidth = 6 * (1 - p);
         x.beginPath(); x.ellipse(W * 0.5, H * 0.72, 42 + p * W * 0.48, 16 + p * H * 0.24, 0, 0, Math.PI * 2); x.stroke();
+      } else if (e.id === 'ally_luna') {
+        // 루나: 수호의 일격 (황금-민트 방패 결계 + 충격파 슬램)
+        const tg = e.targets[0] || { wx: 0.3, wz: 0.5 };
+        const ep = project(tg.wx, tg.wz, 60, W, H);
+        x.globalCompositeOperation = 'lighter';
+        x.globalAlpha = Math.max(0, 1 - p);
+        const domeR = (28 + p * 68) * hp.scale;
+        const dome = x.createRadialGradient(hp.sx, hp.sy, 6, hp.sx, hp.sy, domeR);
+        dome.addColorStop(0, 'rgba(255, 250, 190, 0.52)');
+        dome.addColorStop(0.55, 'rgba(89, 242, 200, 0.34)');
+        dome.addColorStop(1, 'rgba(89, 242, 200, 0)');
+        x.fillStyle = dome; x.beginPath(); x.arc(hp.sx, hp.sy, domeR, 0, Math.PI * 2); x.fill();
+        x.strokeStyle = '#ffe47a'; x.lineWidth = 4 * (1 - p);
+        x.beginPath(); x.arc(hp.sx, hp.sy, domeR * 0.85, -Math.PI * 0.9, Math.PI * 0.9); x.stroke();
+        // 충격파 빔
+        const waveX = hp.sx + (ep.sx - hp.sx) * Math.min(1, p * 1.6);
+        const waveY = hp.sy + (ep.sy - hp.sy) * Math.min(1, p * 1.6);
+        x.strokeStyle = '#59f2c8'; x.lineWidth = 10 * (1 - p) * hp.scale;
+        x.beginPath(); x.arc(waveX - 18 * hp.scale, waveY, 34 * hp.scale, -0.9, 0.9); x.stroke();
+        if (Math.random() < 0.5) {
+          addParticle({ kind: 'star', x: ep.sx + (Math.random() - 0.5) * 44, y: ep.sy + (Math.random() - 0.5) * 44, vx: (Math.random() - 0.5) * 90, vy: -40 - Math.random() * 60, gravity: 40, life: 0.38, maxLife: 0.38, r: 5 * ep.scale, color: '#ffe47a', glow: true });
+        }
+      } else if (e.id === 'ally_aria') {
+        // 아리아: 바람 연사 (3연속 에메랄드 바람 화살 + 회오리 링 + 나뭇잎)
+        const tg = e.targets[0] || { wx: 0.3, wz: 0.5 };
+        const ep = project(tg.wx, tg.wz, 62, W, H);
+        x.globalCompositeOperation = 'lighter';
+        for (let k = 0; k < 3; k++) {
+          const ap = Math.max(0, Math.min(1, (p - k * 0.14) / 0.55));
+          if (ap <= 0 || ap >= 1) continue;
+          const ax = hp.sx + (ep.sx - hp.sx) * ap;
+          const ay = hp.sy + (ep.sy - hp.sy) * ap + (k - 1) * 18 * Math.sin(ap * Math.PI);
+          const ang = Math.atan2(ep.sy - hp.sy, ep.sx - hp.sx);
+          x.save();
+          x.translate(ax, ay);
+          x.rotate(ang);
+          x.strokeStyle = '#86efac'; x.lineWidth = 4.5 * ep.scale; x.lineCap = 'round';
+          x.beginPath(); x.moveTo(-42 * ep.scale, 0); x.lineTo(14 * ep.scale, 0); x.stroke();
+          x.fillStyle = '#ecfccb';
+          x.beginPath(); x.moveTo(22 * ep.scale, 0); x.lineTo(6 * ep.scale, -7 * ep.scale); x.lineTo(6 * ep.scale, 7 * ep.scale); x.closePath(); x.fill();
+          x.restore();
+          if (Math.random() < 0.65) {
+            addParticle({ kind: 'leaf', x: ax, y: ay, vx: -40 - Math.random() * 40, vy: (Math.random() - 0.5) * 45, gravity: 25, life: 0.35, maxLife: 0.35, r: 4.8 * ep.scale, color: Math.random() > 0.4 ? '#4ade80' : '#bbf7d0', glow: true });
+          }
+        }
+        x.globalAlpha = (1 - p) * 0.85;
+        x.strokeStyle = '#4ade80'; x.lineWidth = 3.5 * (1 - p);
+        x.beginPath(); x.ellipse(ep.sx, ep.sy, (24 + p * 54) * ep.scale, (12 + p * 24) * ep.scale, -0.2, 0, Math.PI * 2); x.stroke();
+      } else if (e.id === 'ally_kain') {
+        // 세라: 그림자 일섬 (보라-진홍 잔상 돌진 + X자 쌍검 참격)
+        const tg = e.targets[0] || { wx: 0.3, wz: 0.5 };
+        const ep = project(tg.wx, tg.wz, 62, W, H);
+        x.globalCompositeOperation = 'lighter';
+        x.globalAlpha = Math.max(0, 1 - p);
+        const streak = x.createLinearGradient(hp.sx, hp.sy, ep.sx, ep.sy);
+        streak.addColorStop(0, 'rgba(168, 85, 247, 0)');
+        streak.addColorStop(0.55, 'rgba(192, 132, 252, 0.72)');
+        streak.addColorStop(1, 'rgba(251, 113, 133, 0.95)');
+        x.strokeStyle = streak; x.lineWidth = (18 * (1 - p)) * ep.scale; x.lineCap = 'round';
+        x.beginPath(); x.moveTo(hp.sx, hp.sy); x.lineTo(ep.sx, ep.sy); x.stroke();
+        // X자 쌍검 참격
+        const sLen = (58 + p * 28) * ep.scale;
+        for (const ang of [-0.72, 0.72]) {
+          x.save();
+          x.translate(ep.sx, ep.sy);
+          x.rotate(ang);
+          x.strokeStyle = '#fb7185'; x.lineWidth = 10 * (1 - p) * ep.scale;
+          x.beginPath(); x.moveTo(-sLen, 0); x.lineTo(sLen, 0); x.stroke();
+          x.strokeStyle = '#ffffff'; x.lineWidth = 4 * (1 - p) * ep.scale;
+          x.beginPath(); x.moveTo(-sLen * 0.85, 0); x.lineTo(sLen * 0.85, 0); x.stroke();
+          x.restore();
+        }
+        if (Math.random() < 0.6) {
+          addParticle({ kind: 'flare', x: ep.sx + (Math.random() - 0.5) * 52, y: ep.sy + (Math.random() - 0.5) * 48, vx: (Math.random() - 0.5) * 110, vy: (Math.random() - 0.5) * 90, gravity: 0, life: 0.28, maxLife: 0.28, r: 5.5 * ep.scale, color: Math.random() > 0.45 ? '#c084fc' : '#fb7185', glow: true });
+        }
+      } else if (e.id.startsWith('boss_')) {
+        // 보스 10종 고유 스킬 이펙트
+        const bType = parseInt(e.id.slice(5), 10) || 0;
+        const col = e.color || '#ff7c98';
+        x.globalCompositeOperation = 'lighter';
+        x.globalAlpha = Math.max(0, 1 - p);
+
+        if (bType === 0) {
+          // 민트 슬라임: 점액 파동 (바닥 파문 + 민트 방울)
+          const r = 30 + p * W * 0.42;
+          x.strokeStyle = '#5eead4'; x.lineWidth = 7 * (1 - p);
+          x.beginPath(); x.ellipse(hp.sx, hp.groundY, r, r * 0.26, 0, 0, Math.PI * 2); x.stroke();
+          for (const tg of e.targets) {
+            const ep = project(tg.wx, tg.wz, 0, W, H);
+            if (Math.random() < 0.55) addParticle({ kind: 'bubble', x: ep.sx + (Math.random() - 0.5) * 58, y: ep.groundY - 4, vx: (Math.random() - 0.5) * 26, vy: -(52 + Math.random() * 48), gravity: -15, life: 0.5, maxLife: 0.5, r: 5.5 * ep.scale, color: '#5eead4', glow: true });
+          }
+        } else if (bType === 1) {
+          // 버섯 도깨비: 포자 폭발 (보라색 포자 구름 + 부유 입자)
+          for (const tg of e.targets) {
+            const ep = project(tg.wx, tg.wz, 46, W, H);
+            const g = x.createRadialGradient(ep.sx, ep.sy, 6, ep.sx, ep.sy, (32 + p * 68) * ep.scale);
+            g.addColorStop(0, 'rgba(216, 180, 254, 0.72)');
+            g.addColorStop(0.55, 'rgba(192, 132, 252, 0.36)');
+            g.addColorStop(1, 'rgba(147, 51, 234, 0)');
+            x.fillStyle = g; x.beginPath(); x.arc(ep.sx, ep.sy, (32 + p * 68) * ep.scale, 0, Math.PI * 2); x.fill();
+            if (Math.random() < 0.55) addParticle({ kind: 'dot', x: ep.sx + (Math.random() - 0.5) * 54, y: ep.sy + (Math.random() - 0.5) * 32, vx: (Math.random() - 0.5) * 38, vy: -(35 + Math.random() * 42), gravity: -12, life: 0.55, maxLife: 0.55, r: 4.5 * ep.scale, color: '#e9d5ff', glow: true });
+          }
+        } else if (bType === 2) {
+          // 돌뿔 멧돼지: 분노 돌진 (주황색 돌진 궤적 + 충격파)
+          const tg = e.targets[0] || { wx: -0.4, wz: 0.5 };
+          const ep = project(tg.wx, tg.wz, 48, W, H);
+          const g = x.createLinearGradient(hp.sx, hp.sy, ep.sx, ep.sy);
+          g.addColorStop(0, 'rgba(249, 115, 22, 0)');
+          g.addColorStop(0.65, 'rgba(251, 146, 60, 0.78)');
+          g.addColorStop(1, 'rgba(255, 237, 213, 0.95)');
+          x.strokeStyle = g; x.lineWidth = (28 * (1 - p)) * ep.scale; x.lineCap = 'round';
+          x.beginPath(); x.moveTo(hp.sx, hp.sy); x.lineTo(ep.sx, ep.sy); x.stroke();
+          if (Math.random() < 0.65) addParticle({ kind: 'spark', x: ep.sx + (Math.random() - 0.5) * 44, y: ep.groundY - 14, vx: -80 - Math.random() * 90, vy: -(40 + Math.random() * 70), gravity: 180, life: 0.36, maxLife: 0.36, r: 4.5 * ep.scale, color: '#fb923c', glow: true });
+        } else if (bType === 3) {
+          // 밤송이 정령: 가시 비 (하늘에서 대각선 황금 가시 낙하)
+          for (const tg of e.targets) {
+            const ep = project(tg.wx, tg.wz, 0, W, H);
+            for (let k = -2; k <= 2; k++) {
+              const fall = Math.min(1, p * 1.45 - Math.abs(k) * 0.08);
+              if (fall <= 0) continue;
+              const tx = ep.sx + k * 18 * ep.scale + (1 - fall) * 42;
+              const ty = ep.groundY - (1 - fall) * 180 * ep.scale;
+              x.strokeStyle = '#fbbf24'; x.lineWidth = 4 * ep.scale; x.lineCap = 'round';
+              x.beginPath(); x.moveTo(tx + 12, ty - 26); x.lineTo(tx, ty); x.stroke();
+            }
+          }
+        } else if (bType === 4) {
+          // 서리 펭귄 기사: 빙결 베기 (시안 초승달 참격 + 얼음 결정 솟구침)
+          for (const tg of e.targets) {
+            const ep = project(tg.wx, tg.wz, 0, W, H);
+            x.strokeStyle = '#7dd3fc'; x.lineWidth = 9 * (1 - p) * ep.scale;
+            x.beginPath(); x.arc(ep.sx + 10, ep.sy - 56 * ep.scale, 52 * ep.scale, 0.8, 3.6); x.stroke();
+            for (let k = -2; k <= 2; k++) {
+              const sx = ep.sx + k * 14 * ep.scale;
+              const sh = (42 + (2 - Math.abs(k)) * 16) * ep.scale * Math.sin(Math.min(1, p * 1.5) * Math.PI * 0.5);
+              x.fillStyle = k % 2 === 0 ? '#e0f2fe' : '#38bdf8';
+              x.beginPath(); x.moveTo(sx - 6 * ep.scale, ep.groundY); x.lineTo(sx, ep.groundY - sh); x.lineTo(sx + 6 * ep.scale, ep.groundY); x.closePath(); x.fill();
+            }
+          }
+        } else if (bType === 5) {
+          // 달빛 호박 유령: 유령 불꽃 (후열로 날아가는 곡선 불꽃 구체)
+          for (const tg of e.targets) {
+            const ep = project(tg.wx, tg.wz, 58, W, H);
+            const fl = Math.min(1, p * 1.4);
+            const fx = hp.sx + (ep.sx - hp.sx) * fl;
+            const fy = hp.sy + (ep.sy - hp.sy) * fl - Math.sin(fl * Math.PI) * 58;
+            const g = x.createRadialGradient(fx, fy, 4, fx, fy, 30 * ep.scale);
+            g.addColorStop(0, '#fff7ed');
+            g.addColorStop(0.5, '#fb923c');
+            g.addColorStop(1, 'rgba(194, 65, 12, 0)');
+            x.fillStyle = g; x.beginPath(); x.arc(fx, fy, 30 * ep.scale, 0, Math.PI * 2); x.fill();
+            if (Math.random() < 0.65) addParticle({ kind: 'smoke', x: fx, y: fy, vx: (Math.random() - 0.5) * 28, vy: -35 - Math.random() * 25, gravity: -20, life: 0.35, maxLife: 0.35, r: 6 * ep.scale, color: '#fdba74', glow: true });
+          }
+        } else if (bType === 6) {
+          // 수정 골렘: 결정 지진 (인디고 지진 충격파 + 수정 기둥)
+          const r = 36 + p * W * 0.48;
+          x.strokeStyle = '#a5b4fc'; x.lineWidth = 8 * (1 - p);
+          x.beginPath(); x.ellipse(W * 0.38, H * 0.78, r, r * 0.24, 0, 0, Math.PI * 2); x.stroke();
+          for (const tg of e.targets) {
+            const ep = project(tg.wx, tg.wz, 0, W, H);
+            for (let k = -2; k <= 2; k++) {
+              const sx = ep.sx + k * 15 * ep.scale;
+              const sh = (48 + (2 - Math.abs(k)) * 18) * ep.scale * Math.sin(Math.min(1, p * 1.6) * Math.PI * 0.5);
+              x.fillStyle = k % 2 === 0 ? '#e0e7ff' : '#818cf8';
+              x.beginPath(); x.moveTo(sx - 7 * ep.scale, ep.groundY); x.lineTo(sx, ep.groundY - sh); x.lineTo(sx + 7 * ep.scale, ep.groundY); x.closePath(); x.fill();
+            }
+          }
+        } else if (bType === 7) {
+          // 불꽃 여우: 여우불 연화 (로즈-크림슨 나선 화염 연꽃)
+          for (const tg of e.targets) {
+            const ep = project(tg.wx, tg.wz, 54, W, H);
+            for (let k = 0; k < 5; k++) {
+              const ang = p * 5 + (Math.PI * 2 * k) / 5;
+              const rad = (14 + p * 44) * ep.scale;
+              const fx = ep.sx + Math.cos(ang) * rad;
+              const fy = ep.sy + Math.sin(ang) * rad * 0.65;
+              x.fillStyle = k % 2 === 0 ? '#fda4af' : '#f43f5e';
+              x.beginPath(); x.arc(fx, fy, 11 * (1 - p * 0.5) * ep.scale, 0, Math.PI * 2); x.fill();
+            }
+          }
+        } else if (bType === 8) {
+          // 달빛 나방: 인분 폭풍 (라벤더빛 회오리 + 별빛 가루)
+          for (const tg of e.targets) {
+            const ep = project(tg.wx, tg.wz, 52, W, H);
+            x.strokeStyle = '#d8b4fe'; x.lineWidth = 4 * (1 - p);
+            x.beginPath(); x.ellipse(ep.sx, ep.sy, (28 + p * 56) * ep.scale, (14 + p * 26) * ep.scale, p * 2.5, 0, Math.PI * 2); x.stroke();
+            if (Math.random() < 0.6) addParticle({ kind: 'star', x: ep.sx + (Math.random() - 0.5) * 64, y: ep.sy + (Math.random() - 0.5) * 44, vx: (Math.random() - 0.5) * 58, vy: -32 - Math.random() * 44, gravity: -10, life: 0.48, maxLife: 0.48, r: 5 * ep.scale, color: '#f3e8ff', glow: true });
+          }
+        } else if (bType === 9) {
+          // 심해 등불물고기: 심해 섬광 (등불 → 후열 관통 시안 광선 + 플래시)
+          for (const tg of e.targets) {
+            const ep = project(tg.wx, tg.wz, 62, W, H);
+            const g = x.createLinearGradient(hp.sx, hp.sy, ep.sx, ep.sy);
+            g.addColorStop(0, 'rgba(224, 242, 254, 0.98)');
+            g.addColorStop(0.5, 'rgba(56, 189, 248, 0.85)');
+            g.addColorStop(1, 'rgba(224, 242, 254, 0.95)');
+            x.strokeStyle = g; x.lineWidth = (20 * (1 - p)) * ep.scale; x.lineCap = 'round';
+            x.beginPath(); x.moveTo(hp.sx, hp.sy); x.lineTo(ep.sx, ep.sy); x.stroke();
+            x.fillStyle = `rgba(224, 242, 254, ${Math.max(0, 0.65 - p)})`;
+            x.beginPath(); x.arc(ep.sx, ep.sy, (24 + p * 68) * ep.scale, 0, Math.PI * 2); x.fill();
+          }
+        }
       }
       x.restore();
       if (e.t >= e.dur) effects.splice(i, 1);
@@ -1767,6 +2086,7 @@
       st.wz += (aSlot.wz - st.wz) * Math.min(1, dt * 6);
       st.recoil *= Math.max(0, 1 - dt * 11);
       if (st.lunge > 0) st.lunge = Math.max(0, st.lunge - dt);
+      if (st.cast > 0) st.cast = Math.max(0, st.cast - dt);
       if (st.hurt > 0) st.hurt = Math.max(0, st.hurt - dt);
     }
     if (shake > 0) shake = Math.max(0, shake - dt);

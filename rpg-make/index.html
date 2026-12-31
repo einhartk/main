@@ -16,9 +16,9 @@
         <canvas id="battleCanvas" width="1200" height="430" aria-label="자동 전투 장면"></canvas>
         <div class="battle-hud">
           <div class="resources">
-            <span>🪙 <b id="gold">0</b></span>
-            <span>💎 <b id="gem">30</b></span>
-            <button type="button" class="sfx-toggle-btn settings-open-btn" id="openSettingsModal" title="환경설정" aria-label="환경설정">⚙️</button>
+            <span><span class="gi" data-icon="gold"></span> <b id="gold">0</b></span>
+            <span><span class="gi" data-icon="gem"></span> <b id="gem">30</b></span>
+            <button type="button" class="sfx-toggle-btn settings-open-btn" id="openSettingsModal" title="환경설정" aria-label="환경설정"><span class="gi" data-icon="settings"></span></button>
           </div>
           <b id="stageName">1-1. 반짝이는 초원</b>
         </div>
@@ -33,7 +33,7 @@
             <button type="button" class="skill-slot empty" data-slot="1" id="skillSlot1" title="스킬 슬롯 2"></button>
             <button type="button" class="skill-slot empty" data-slot="2" id="skillSlot2" title="스킬 슬롯 3"></button>
             <button type="button" class="auto-skill-btn on" id="autoSkillBtn">자동: ON</button>
-            <button type="button" class="speed-toggle-btn" id="speed2xBtn" title="전투 배속">⏩ 1배속</button>
+            <button type="button" class="speed-toggle-btn" id="speed2xBtn" title="전투 배속">1배속</button>
           </div>
         </div>
         <div class="skill-pop" id="skillPop"></div>
@@ -44,21 +44,21 @@
       <div class="stage-controls-bar">
         <div class="stage-controls">
           <button type="button" id="previousStage">← 이전</button>
-          <button type="button" id="openStageModal">🗺️ 이동</button>
+          <button type="button" id="openStageModal"><span class="gi" data-icon="map"></span> 이동</button>
           <button type="button" id="nextStage">다음 →</button>
           <button type="button" id="repeatStage">↻ 반복: OFF</button>
         </div>
         <div class="guardian-controls hidden" id="guardianControls">
           <button type="button" class="guardian-exit-btn" id="guardianExitBtn">← 사냥터로 돌아가기</button>
           <div class="guardian-live-stats">
-            <span class="g-pill timer">⏱ <b id="gTimer">30.0s</b></span>
+            <span class="g-pill timer"><span class="gi" data-icon="timer"></span> <b id="gTimer">30.0s</b></span>
             <span class="g-pill">누적 <b id="gTotalDmg">0</b></span>
             <span class="g-pill">DPS <b id="gDps">0</b></span>
             <span class="g-pill best">최고 <b id="gBestDmg">0</b></span>
           </div>
           <div class="guardian-actions">
-            <button type="button" class="guardian-rank-btn" id="openRankModal">🏆 랭킹</button>
-            <button type="button" class="guardian-retry-btn" id="guardianRetryBtn">⚔️ 다시 도전</button>
+            <button type="button" class="guardian-rank-btn" id="openRankModal"><span class="gi" data-icon="trophy"></span> 랭킹</button>
+            <button type="button" class="guardian-retry-btn" id="guardianRetryBtn"><span class="gi" data-icon="sword"></span> 다시 도전</button>
           </div>
         </div>
       </div>
@@ -66,42 +66,42 @@
       <section class="bottom-grid one-page-progress">
         <div class="quest-card">
           <div class="section-title quest-card-head">
-            <span id="questCardTitle">👑 라운드 진행 <small id="killsText">1-1 / 1-5</small></span>
+            <span id="questCardTitle"><span class="gi" data-icon="crown"></span> 라운드 진행 <small id="killsText">1-1 / 1-5</small></span>
             <div class="quest-btn-group">
-              <button type="button" class="quest-open-btn scarecrow-open-btn" id="openScarecrowModal">🏛️ 고대 수호신 <span class="quest-badge hidden" id="scarecrowNotifBadge">0</span></button>
-              <button type="button" class="quest-open-btn codex-open-btn" id="openCodexModal">📖 도감 <span class="codex-count-pill" id="codexBtnCount">1 / 78</span></button>
-              <button type="button" class="quest-open-btn" id="openQuestModal">🏆 퀘스트 · 업적 <span class="quest-badge hidden" id="questNotifBadge">0</span></button>
+              <button type="button" class="quest-open-btn scarecrow-open-btn" id="openScarecrowModal"><span class="gi" data-icon="guardian"></span> 고대 수호신 <span class="quest-badge hidden" id="scarecrowNotifBadge">0</span></button>
+              <button type="button" class="quest-open-btn codex-open-btn" id="openCodexModal"><span class="gi" data-icon="codex"></span> 도감 <span class="codex-count-pill" id="codexBtnCount">1 / 78</span></button>
+              <button type="button" class="quest-open-btn" id="openQuestModal"><span class="gi" data-icon="trophy"></span> 퀘스트 · 업적 <span class="quest-badge hidden" id="questNotifBadge">0</span></button>
             </div>
           </div>
           <div class="bar quest" id="bossQuestBar"><i id="questProgress"></i></div>
-          <div class="boss-pill" id="bossRewardText">1-5 보스 클리어 시 💎 10 자동 지급</div>
+          <div class="boss-pill" id="bossRewardText">1-5 보스 클리어 시 보석 10 자동 지급</div>
           <div class="guardian-tier-bar hidden" id="guardianTierBar"></div>
         </div>
       </section>
 
       <section class="menu-bar" aria-label="캐릭터 관리 메뉴">
         <button type="button" class="menu-btn stat-menu" id="openStatModal">
-          <span class="menu-ico">📊</span>
+          <span class="menu-ico"><span class="gi" data-icon="stat"></span></span>
           <span class="menu-text"><b>능력치 · 성장</b><small id="statMenuBadge">Lv. 1</small></span>
         </button>
         <button type="button" class="menu-btn gear" id="openGearModal">
-          <span class="menu-ico">🧰</span>
+          <span class="menu-ico"><span class="gi" data-icon="gear"></span></span>
           <span class="menu-text"><b>장비 수집</b><small id="gearMenuBadge">보유 0 / 40</small></span>
         </button>
         <button type="button" class="menu-btn pet" id="openPetModal">
-          <span class="menu-ico">🐾</span>
+          <span class="menu-ico"><span class="gi" data-icon="pet"></span></span>
           <span class="menu-text"><b>펫 보관함</b><small id="petMenuBadge">보유 0 / 10</small></span>
         </button>
         <button type="button" class="menu-btn skill" id="openSkillModal">
-          <span class="menu-ico">📜</span>
+          <span class="menu-ico"><span class="gi" data-icon="skill"></span></span>
           <span class="menu-text"><b>스킬 보관함</b><small id="skillMenuBadge">보유 0 / 11</small></span>
         </button>
         <button type="button" class="menu-btn skin" id="openSkinModal">
-          <span class="menu-ico">👗</span>
+          <span class="menu-ico"><span class="gi" data-icon="skin"></span></span>
           <span class="menu-text"><b>스킨 옷장</b><small id="skinMenuBadge">보유 1 / 12</small></span>
         </button>
         <button type="button" class="menu-btn party" id="openPartyModal">
-          <span class="menu-ico">🛡️</span>
+          <span class="menu-ico"><span class="gi" data-icon="party"></span></span>
           <span class="menu-text"><b>동료 · 진형</b><small id="partyMenuBadge">루나 · 전열</small></span>
         </button>
       </section>
@@ -121,7 +121,7 @@
       <div class="modal-card">
         <div class="modal-header">
           <div>
-            <h2 id="statModalTitle">📊 능력치 · 성장</h2>
+            <h2 id="statModalTitle"><span class="gi" data-icon="stat"></span> 능력치 · 성장</h2>
             <small id="petBonusLine">현재 적용 중인 펫 보너스 없음</small>
             <small id="collectionBonusLine" class="collection-bonus-line"></small>
           </div>
@@ -129,11 +129,11 @@
         </div>
         <div class="modal-body modal-stat-body">
           <div class="stats modal-stats">
-            <div class="stat"><span>⚔️ 공격력</span><b id="atk">10</b><small>기본 + 동행/보유</small></div>
-            <div class="stat"><span>❤️ 체력</span><b id="hp">150</b><small>최대 생명력</small></div>
-            <div class="stat"><span>💥 치명타</span><b id="crit">3.0%</b><small>최대 45%+</small></div>
-            <div class="stat"><span>🛡️ 방어력</span><b id="def">2</b><small>받는 피해 감소</small></div>
-            <div class="stat"><span>💚 초당 회복</span><b id="regen">1</b><small>매초 체력 회복</small></div>
+            <div class="stat"><span><span class="gi" data-icon="sword"></span> 공격력</span><b id="atk">10</b><small>기본 + 동행/보유</small></div>
+            <div class="stat"><span><span class="gi" data-icon="heart"></span> 체력</span><b id="hp">150</b><small>최대 생명력</small></div>
+            <div class="stat"><span><span class="gi" data-icon="crit"></span> 치명타</span><b id="crit">3.0%</b><small>최대 45%+</small></div>
+            <div class="stat"><span><span class="gi" data-icon="shield"></span> 방어력</span><b id="def">2</b><small>받는 피해 감소</small></div>
+            <div class="stat"><span><span class="gi" data-icon="regen"></span> 초당 회복</span><b id="regen">1</b><small>매초 체력 회복</small></div>
           </div>
           <div class="section-title modal-subtitle">
             <span>성장 연구소</span>
@@ -143,11 +143,11 @@
             </div>
           </div>
           <div class="upgrades modal-upgrades">
-            <button type="button" class="upgrade" data-upgrade="wand"><span class="item-icon">🪄</span><span><b>별빛 지팡이</b><small id="wandDesc">공격력 +3</small></span><em id="wandCost">🪙 80</em></button>
-            <button type="button" class="upgrade" data-upgrade="robe"><span class="item-icon">🧥</span><span><b>구름 로브</b><small id="robeDesc">체력 +20</small></span><em id="robeCost">🪙 100</em></button>
-            <button type="button" class="upgrade" data-upgrade="book"><span class="item-icon">📕</span><span><b>마법 교본</b><small id="bookDesc">치명타 +</small></span><em id="bookCost">🪙 160</em></button>
-            <button type="button" class="upgrade" data-upgrade="shield"><span class="item-icon">🛡️</span><span><b>수호 부적</b><small id="shieldDesc">방어력 +1</small></span><em id="shieldCost">🪙 110</em></button>
-            <button type="button" class="upgrade" data-upgrade="herb"><span class="item-icon">🌿</span><span><b>회복의 허브</b><small id="herbDesc">초당 회복 +1</small></span><em id="herbCost">🪙 120</em></button>
+            <button type="button" class="upgrade" data-upgrade="wand"><span class="item-icon"><span class="gi" data-icon="wand"></span></span><span><b>별빛 지팡이</b><small id="wandDesc">공격력 +3</small></span><em id="wandCost">80 G</em></button>
+            <button type="button" class="upgrade" data-upgrade="robe"><span class="item-icon"><span class="gi" data-icon="robe"></span></span><span><b>구름 로브</b><small id="robeDesc">체력 +20</small></span><em id="robeCost">100 G</em></button>
+            <button type="button" class="upgrade" data-upgrade="book"><span class="item-icon"><span class="gi" data-icon="book"></span></span><span><b>마법 교본</b><small id="bookDesc">치명타 +</small></span><em id="bookCost">160 G</em></button>
+            <button type="button" class="upgrade" data-upgrade="shield"><span class="item-icon"><span class="gi" data-icon="shield"></span></span><span><b>수호 부적</b><small id="shieldDesc">방어력 +1</small></span><em id="shieldCost">110 G</em></button>
+            <button type="button" class="upgrade" data-upgrade="herb"><span class="item-icon"><span class="gi" data-icon="herb"></span></span><span><b>회복의 허브</b><small id="herbDesc">초당 회복 +1</small></span><em id="herbCost">120 G</em></button>
           </div>
         </div>
       </div>
@@ -158,21 +158,21 @@
       <div class="modal-card">
         <div class="modal-header">
           <div>
-            <h2 id="gearModalTitle">🧰 장비 수집</h2>
+            <h2 id="gearModalTitle"><span class="gi" data-icon="gear"></span> 장비 수집</h2>
             <small id="gearCount">보유 0 / 40 · 보유효과만 상시 적용</small>
           </div>
           <button type="button" class="modal-close" data-close="gearModal" aria-label="닫기">✕</button>
         </div>
         <div class="modal-body">
           <div class="gear-section-head">
-            <span>⚔️ 무기</span>
+            <span><span class="gi" data-icon="sword"></span> 무기</span>
             <small id="weaponCount">0 / 20</small>
           </div>
           <div class="summon-card weapon-box modal-summon-bar">
-            <span class="summon-icon">⚔️</span>
+            <span class="summon-icon"><span class="gi" data-icon="sword"></span></span>
             <div><b>행운의 무기 상자</b><small id="weaponSummonResult">꽝 25% · 일반 50% · 고급 18% · 희귀 5% · 영웅 1.7% · 전설 0.3%</small></div>
             <div class="summon-btns">
-              <button type="button" id="weaponSummon">💎 10</button>
+              <button type="button" id="weaponSummon"><span class="gi" data-icon="gem"></span> 10</button>
               <button type="button" class="btn-x10" id="weaponSummon10">×10 · 100</button>
             </div>
             <div class="pity-wrap">
@@ -183,14 +183,14 @@
           <div class="gear-icon-grid" id="weaponGrid" aria-label="무기 수집 목록"></div>
 
           <div class="gear-section-head gear-section-gap">
-            <span>🛡️ 방어구</span>
+            <span><span class="gi" data-icon="shield"></span> 방어구</span>
             <small id="armorCount">0 / 20</small>
           </div>
           <div class="summon-card armor-box modal-summon-bar">
-            <span class="summon-icon">🛡️</span>
+            <span class="summon-icon"><span class="gi" data-icon="shield"></span></span>
             <div><b>행운의 방어구 상자</b><small id="armorSummonResult">꽝 25% · 일반 50% · 고급 18% · 희귀 5% · 영웅 1.7% · 전설 0.3%</small></div>
             <div class="summon-btns">
-              <button type="button" id="armorSummon">💎 10</button>
+              <button type="button" id="armorSummon"><span class="gi" data-icon="gem"></span> 10</button>
               <button type="button" class="btn-x10" id="armorSummon10">×10 · 100</button>
             </div>
             <div class="pity-wrap">
@@ -208,17 +208,17 @@
       <div class="modal-card">
         <div class="modal-header">
           <div>
-            <h2 id="petModalTitle">🐾 펫 보관함</h2>
+            <h2 id="petModalTitle"><span class="gi" data-icon="pet"></span> 펫 보관함</h2>
             <small id="petCount">보유 0 / 8 · 클릭해서 동행 장착/해제 (중복 뽑기 시 강화)</small>
           </div>
           <button type="button" class="modal-close" data-close="petModal" aria-label="닫기">✕</button>
         </div>
         <div class="modal-body">
           <div class="summon-card pet-box modal-summon-bar">
-            <span class="summon-icon">🥚</span>
+            <span class="summon-icon"><span class="gi" data-icon="egg"></span></span>
             <div><b>행운의 펫 알</b><small id="petSummonResult">꽝 35% · 일반 38% · 고급 17% · 희귀 7% · 영웅 2.2% · 전설 0.8%</small></div>
             <div class="summon-btns">
-              <button type="button" id="petSummon">💎 10</button>
+              <button type="button" id="petSummon"><span class="gi" data-icon="gem"></span> 10</button>
               <button type="button" class="btn-x10" id="petSummon10">×10 · 100</button>
             </div>
             <div class="pity-wrap">
@@ -236,17 +236,17 @@
       <div class="modal-card">
         <div class="modal-header">
           <div>
-            <h2 id="skillModalTitle">📜 스킬 보관함</h2>
+            <h2 id="skillModalTitle"><span class="gi" data-icon="skill"></span> 스킬 보관함</h2>
             <small id="skillCount">보유 0 / 9 · 클릭해서 슬롯 장착/해제 (최대 3개)</small>
           </div>
           <button type="button" class="modal-close" data-close="skillModal" aria-label="닫기">✕</button>
         </div>
         <div class="modal-body">
           <div class="summon-card skill-box modal-summon-bar">
-            <span class="summon-icon">📜</span>
+            <span class="summon-icon"><span class="gi" data-icon="skill"></span></span>
             <div><b>행운의 스킬 상자</b><small id="skillSummonResult">꽝 35% · 일반 38% · 고급 17% · 희귀 7% · 영웅 2.2% · 전설 0.8%</small></div>
             <div class="summon-btns">
-              <button type="button" id="skillSummon">💎 10</button>
+              <button type="button" id="skillSummon"><span class="gi" data-icon="gem"></span> 10</button>
               <button type="button" class="btn-x10" id="skillSummon10">×10 · 100</button>
             </div>
             <div class="pity-wrap">
@@ -264,17 +264,17 @@
       <div class="modal-card">
         <div class="modal-header">
           <div>
-            <h2 id="skinModalTitle">👗 스킨 옷장</h2>
+            <h2 id="skinModalTitle"><span class="gi" data-icon="skin"></span> 스킨 옷장</h2>
             <small id="skinCount">보유 1 / 9 · 중복 획득 시 레벨업 & 보유효과 강화</small>
           </div>
           <button type="button" class="modal-close" data-close="skinModal" aria-label="닫기">✕</button>
         </div>
         <div class="modal-body">
           <div class="summon-card modal-summon-bar">
-            <span class="summon-icon">🎁</span>
+            <span class="summon-icon"><span class="gi" data-icon="gift"></span></span>
             <div><b>행운의 스킨 상자</b><small id="summonResult">꽝 65% · 일반 20% · 고급 9% · 희귀 4% · 영웅 1.5% · 전설 0.5%</small></div>
             <div class="summon-btns">
-              <button type="button" id="summon">💎 10</button>
+              <button type="button" id="summon"><span class="gi" data-icon="gem"></span> 10</button>
               <button type="button" class="btn-x10" id="summon10">×10 · 100</button>
             </div>
             <div class="pity-wrap">
@@ -292,7 +292,7 @@
       <div class="modal-card">
         <div class="modal-header">
           <div>
-            <h2 id="stageModalTitle">🗺️ 스테이지 이동</h2>
+            <h2 id="stageModalTitle"><span class="gi" data-icon="map"></span> 스테이지 이동</h2>
             <small id="stageModalCount">최고 도달 1R · 원하는 스테이지를 선택하세요</small>
           </div>
           <button type="button" class="modal-close" data-close="stageModal" aria-label="닫기">✕</button>
@@ -308,19 +308,19 @@
       <div class="modal-card">
         <div class="modal-header">
           <div>
-            <h2 id="questModalTitle">🏆 퀘스트 · 업적</h2>
+            <h2 id="questModalTitle"><span class="gi" data-icon="trophy"></span> 퀘스트 · 업적</h2>
             <small id="questModalSub">목표를 달성하고 골드와 다이아 보상을 받아가세요</small>
           </div>
           <button type="button" class="modal-close" data-close="questModal" aria-label="닫기">✕</button>
         </div>
         <div class="modal-body">
           <div class="quest-section-title">
-            <span class="q-sec-label">📅 일일 퀘스트 <small>매일 자정 초기화</small></span>
+            <span class="q-sec-label"><span class="gi" data-icon="calendar"></span> 일일 퀘스트 <small>매일 자정 초기화</small></span>
             <button type="button" class="q-claim-all-btn" id="claimAllDailyBtn" disabled>전체 받기</button>
           </div>
           <div class="q-list" id="dailyQuestList"></div>
           <div class="quest-section-title">
-            <span class="q-sec-label">🎖️ 업적</span>
+            <span class="q-sec-label"><span class="gi" data-icon="medal"></span> 업적</span>
             <button type="button" class="q-claim-all-btn" id="claimAllAchBtn" disabled>전체 받기</button>
           </div>
           <div class="q-list" id="achList"></div>
@@ -333,18 +333,18 @@
       <div class="modal-card">
         <div class="modal-header">
           <div>
-            <h2 id="codexModalTitle">📖 도감</h2>
+            <h2 id="codexModalTitle"><span class="gi" data-icon="codex"></span> 도감</h2>
             <small id="codexModalSub">수집률 0 / 78 (0%)</small>
           </div>
           <button type="button" class="modal-close" data-close="codexModal" aria-label="닫기">✕</button>
         </div>
         <div class="modal-body">
           <div class="codex-tabs" role="tablist" aria-label="도감 카테고리">
-            <button type="button" class="codex-tab active" data-codex-tab="monster">👾 몬스터 <small id="codexCntMonster">0/6</small></button>
-            <button type="button" class="codex-tab" data-codex-tab="gear">🧰 장비 <small id="codexCntGear">0/40</small></button>
-            <button type="button" class="codex-tab" data-codex-tab="skin">👗 스킨 <small id="codexCntSkin">0/11</small></button>
-            <button type="button" class="codex-tab" data-codex-tab="skill">📜 스킬 <small id="codexCntSkill">0/11</small></button>
-            <button type="button" class="codex-tab" data-codex-tab="pet">🐾 펫 <small id="codexCntPet">0/10</small></button>
+            <button type="button" class="codex-tab active" data-codex-tab="monster"><span class="gi" data-icon="monster"></span> 몬스터 <small id="codexCntMonster">0/6</small></button>
+            <button type="button" class="codex-tab" data-codex-tab="gear"><span class="gi" data-icon="gear"></span> 장비 <small id="codexCntGear">0/40</small></button>
+            <button type="button" class="codex-tab" data-codex-tab="skin"><span class="gi" data-icon="skin"></span> 스킨 <small id="codexCntSkin">0/11</small></button>
+            <button type="button" class="codex-tab" data-codex-tab="skill"><span class="gi" data-icon="skill"></span> 스킬 <small id="codexCntSkill">0/11</small></button>
+            <button type="button" class="codex-tab" data-codex-tab="pet"><span class="gi" data-icon="pet"></span> 펫 <small id="codexCntPet">0/10</small></button>
           </div>
           <div id="codexContent"></div>
         </div>
@@ -356,7 +356,7 @@
       <div class="modal-card">
         <div class="modal-header">
           <div>
-            <h2 id="scarecrowModalTitle">🏛️ 주간 고대 수호신</h2>
+            <h2 id="scarecrowModalTitle"><span class="gi" data-icon="guardian"></span> 주간 고대 수호신</h2>
             <small id="scarecrowWeekInfo">체력 무한대 · 30초 딜체크 (매주 월요일 초기화)</small>
           </div>
           <button type="button" class="modal-close" data-close="scarecrowModal" aria-label="닫기">✕</button>
@@ -378,12 +378,12 @@
               <div><small>초당 DPS</small><b id="scDps">0</b></div>
             </div>
             <div class="sc-actions">
-              <button type="button" class="sc-start-btn" id="scStartBtn">⚔️ 도전 시작 (30초)</button>
+              <button type="button" class="sc-start-btn" id="scStartBtn"><span class="gi" data-icon="sword"></span> 도전 시작 (30초)</button>
               <button type="button" class="sc-stop-btn hidden" id="scStopBtn">종료</button>
             </div>
           </div>
           <div class="quest-section-title sc-tier-title">
-            <span class="q-sec-label">🏅 주간 기록 보상 <small>매주 1회 수령</small></span>
+            <span class="q-sec-label"><span class="gi" data-icon="medal"></span> 주간 기록 보상 <small>매주 1회 수령</small></span>
           </div>
           <div class="q-list" id="scTierList"></div>
         </div>
@@ -395,12 +395,12 @@
       <div class="modal-card offline-card">
         <div class="modal-header">
           <div>
-            <h2 id="offlineModalTitle">🌙 오프라인 방치 보상</h2>
+            <h2 id="offlineModalTitle"><span class="gi" data-icon="moon"></span> 오프라인 방치 보상</h2>
             <small id="offlineTimeSub">자리 비운 동안 용사가 열심히 싸웠어요!</small>
           </div>
         </div>
         <div class="modal-body offline-body">
-          <div class="offline-hero">💤 → ⚔️</div>
+          <div class="offline-hero"><span class="gi" data-icon="moon"></span> → <span class="gi" data-icon="sword"></span></div>
           <div class="offline-grid">
             <div><small>방치 시간</small><b id="offlineDuration">0분</b></div>
             <div><small>추정 처치</small><b id="offlineKills">0마리</b></div>
@@ -408,7 +408,7 @@
           </div>
           <div class="offline-reward-box">
             <span>획득 골드 (최대 8시간 · 효율 40%)</span>
-            <b id="offlineGold">🪙 +0</b>
+            <b id="offlineGold">+0 G</b>
           </div>
           <button type="button" class="offline-claim-btn" id="offlineClaimBtn">보상 받기</button>
         </div>
@@ -419,7 +419,7 @@
     <div class="modal-backdrop gacha-backdrop hidden" id="gachaModal" role="dialog" aria-modal="true">
       <div class="gacha-stage" id="gachaStage">
         <div class="gacha-rays" id="gachaRays"></div>
-        <div class="gacha-orb" id="gachaOrb">✨</div>
+        <div class="gacha-orb" id="gachaOrb"><span class="gi" data-icon="crit"></span></div>
         <small class="gacha-skip-hint" id="gachaSkipHint">화면을 탭하면 바로 스킵</small>
         <div class="gacha-result hidden" id="gachaResult">
           <span class="gacha-badge" id="gachaBadge">일반</span>
@@ -428,7 +428,7 @@
           <h3 id="gachaName">아이템 이름</h3>
           <p id="gachaDesc">효과 설명</p>
           <div class="gacha-actions">
-            <button type="button" class="gacha-again" id="gachaAgainBtn">한 번 더 뽑기 · 💎 10</button>
+            <button type="button" class="gacha-again" id="gachaAgainBtn">한 번 더 뽑기 · 10</button>
             <button type="button" class="gacha-ok" id="gachaCloseBtn">확인</button>
           </div>
         </div>
@@ -440,7 +440,7 @@
       <div class="modal-card settings-card">
         <div class="modal-header">
           <div>
-            <h2 id="settingsModalTitle">⚙️ 환경설정</h2>
+            <h2 id="settingsModalTitle"><span class="gi" data-icon="settings"></span> 환경설정</h2>
             <small>효과음 음량과 사운드 옵션을 조정할 수 있어요.</small>
           </div>
           <button type="button" class="modal-close" data-close="settingsModal" aria-label="닫기">✕</button>
@@ -451,7 +451,7 @@
               <b>효과음</b>
               <small>타격 · 스킬 · 뽑기 · 보상 사운드</small>
             </div>
-            <button type="button" class="setting-mute-btn" id="sfxMuteToggle">🔊 효과음 ON</button>
+            <button type="button" class="setting-mute-btn" id="sfxMuteToggle">효과음 ON</button>
           </div>
           <div class="setting-row column">
             <div class="setting-slider-head">
@@ -460,7 +460,7 @@
             </div>
             <input type="range" id="sfxVolumeRange" class="setting-slider" min="0" max="100" step="1" value="70" aria-label="효과음 음량" />
           </div>
-          <button type="button" class="setting-test-btn" id="sfxTestBtn">✨ 테스트 사운드 재생</button>
+          <button type="button" class="setting-test-btn" id="sfxTestBtn"><span class="gi" data-icon="crit"></span> 테스트 사운드 재생</button>
         </div>
       </div>
     </div>
@@ -470,7 +470,7 @@
       <div class="modal-card party-card">
         <div class="modal-header">
           <div>
-            <h2 id="partyModalTitle">🛡️ 동료 · 진형 배치</h2>
+            <h2 id="partyModalTitle"><span class="gi" data-icon="party"></span> 동료 · 진형 배치</h2>
             <small>내 캐릭터와 동료의 앞(전열)·뒤(후열) 위치를 자유롭게 바꿀 수 있어요.</small>
           </div>
           <button type="button" class="modal-close" data-close="partyModal" aria-label="닫기">✕</button>
@@ -478,7 +478,7 @@
         <div class="modal-body">
           <div class="formation-head">
             <span id="formationHint">유닛을 클릭하거나 끌어다 원하는 타일에 배치하세요</span>
-            <button type="button" class="formation-swap-btn" id="swapFormationBtn">🔄 앞 ↔ 뒤 교대</button>
+            <button type="button" class="formation-swap-btn" id="swapFormationBtn"><span class="gi" data-icon="repeat"></span> 앞 ↔ 뒤 교대</button>
           </div>
           <div class="tile-map-wrap">
             <div class="tile-map-header">
@@ -490,7 +490,7 @@
               <div class="tile-grid" id="formationTileGrid" aria-label="2x3 진형 타일 미니맵"></div>
               <div class="tile-enemy-zone" aria-hidden="true">
                 <span class="tile-enemy-arrow">➜</span>
-                <span class="tile-enemy-ico">⚔️</span>
+                <span class="tile-enemy-ico"><span class="gi" data-icon="sword"></span></span>
                 <small>몬스터</small>
               </div>
             </div>
@@ -506,7 +506,7 @@
       <div class="modal-card rank-card">
         <div class="modal-header">
           <div>
-            <h2 id="rankModalTitle">🏆 주간 고대 수호신 TOP 20</h2>
+            <h2 id="rankModalTitle"><span class="gi" data-icon="trophy"></span> 주간 고대 수호신 TOP 20</h2>
             <small id="rankWeekInfo">매주 월요일 00:00 초기화</small>
           </div>
           <button type="button" class="modal-close" data-close="rankModal" aria-label="닫기">✕</button>
@@ -514,7 +514,7 @@
         <div class="modal-body">
           <div class="rank-toolbar">
             <span class="rank-note" id="rankAuthNote">Google 로그인 시 최고 기록이 자동 등록됩니다.</span>
-            <button type="button" class="rank-refresh-btn" id="rankRefreshBtn">🔄 새로고침</button>
+            <button type="button" class="rank-refresh-btn" id="rankRefreshBtn"><span class="gi" data-icon="repeat"></span> 새로고침</button>
           </div>
           <div class="rank-list" id="rankList">
             <div class="rank-empty">불러오는 중...</div>
@@ -528,6 +528,7 @@
     </div>
 
     <script src="balance-migration.js"></script>
+    <script src="icons.js"></script>
     <script src="sfx.js"></script>
     <script src="game.js"></script>
     <script src="battle.js"></script>
