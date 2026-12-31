@@ -1,5 +1,5 @@
 (() => {
-  const names = ['민트 슬라임', '버섯 도깨비', '돌뿔 멧돼지', '밤송이 정령', '서리 펭귄 기사', '달빛 호박 유령'];
+  const names = ['민트 슬라임', '버섯 도깨비', '돌뿔 멧돼지', '밤송이 정령', '서리 펭귄 기사', '달빛 호박 유령', '수정 골렘', '불꽃 여우', '달빛 나방', '심해 등불물고기'];
   const THEMES = [
     { id: 'meadow', name: '반짝이는 초원' },
     { id: 'forest', name: '노을 버섯 숲' },
@@ -19,7 +19,8 @@
     { id: 'knight', name: '은빛 꼬마 기사', rarity: 'rare', rarityLabel: '희귀', own: { hp: 4 }, ownDesc: lv => `보유: 체력 +${4 * lv}` },
     { id: 'witch', name: '자수정 별 마녀', rarity: 'epic', rarityLabel: '영웅', own: { atk: 0.8, crit: 0.1, cdr: 0.1 }, ownDesc: lv => `보유: 공 +${(0.8 * lv).toFixed(1)} · 치명 +${(0.1 * lv).toFixed(1)}% · 쿨감 +0.1%(고정)` },
     { id: 'sun', name: '태양왕의 성직자', rarity: 'legend', rarityLabel: '전설', own: { atk: 1.5, goldPct: 1, cdr: 0.25 }, ownDesc: lv => `보유: 공격 +${(1.5 * lv).toFixed(1)} · 골드 +${lv}% · 쿨감 +0.25%(고정)` },
-    { id: 'cat', name: '마법 고양이 술사', rarity: 'legend', rarityLabel: '전설', own: { atk: 1, crit: 0.2, goldPct: 1, cdr: 0.25 }, ownDesc: lv => `보유: 공 +${lv} · 치명 +${(0.2 * lv).toFixed(1)}% · 골드 +${lv}% · 쿨감 +0.25%(고정)` }
+    { id: 'cat', name: '마법 고양이 술사', rarity: 'legend', rarityLabel: '전설', own: { atk: 1, crit: 0.2, goldPct: 1, cdr: 0.25 }, ownDesc: lv => `보유: 공 +${lv} · 치명 +${(0.2 * lv).toFixed(1)}% · 골드 +${lv}% · 쿨감 +0.25%(고정)` },
+    { id: 'angel', name: '여명의 천사', rarity: 'legend', rarityLabel: '전설', own: { atk: 1.5, hp: 5, crit: 0.2, goldPct: 1, cdr: 0.3 }, ownDesc: lv => `보유: 공 +${(1.5 * lv).toFixed(1)} · 체력 +${5 * lv} · 치명 +${(0.2 * lv).toFixed(1)}% · 골드 +${lv}% · 쿨감 +0.3%(고정)` }
   ];
 
   const PETS = [
@@ -150,8 +151,90 @@
     quest: { date: '', kills: 0, waves: 0, upgrades: 0, summons: 0, claimedDaily: [], claimedAch: [] },
     pity: { weapon: 0, armor: 0, pet: 0, skill: 0, skin: 0 },
     scarecrow: { weekKey: '', bestDmg: 0, claimedTiers: [], runs: 0 },
+    ownedAllies: {},
+    deployedAllies: [],
+    formation: { hero: 'back', luna: 'front', aria: 'back', kain: 'front' },
+    formationRows: { hero: 1, luna: 1, aria: 0, kain: 2 },
     lastSeenAt: 0
   };
+
+  const MAX_DEPLOYED_ALLIES = 1; // 주인공 포함 최대 2명
+  const ALLIES = [
+    {
+      id: 'luna',
+      name: '방패 기사 루나',
+      role: '탱커 · 방패 기사',
+      img: 'assets/ally-luna.png',
+      desc: '새싹 문장 방패로 전열을 지키는 든든한 탱커입니다. 높은 체력과 전열 피해 30% 감소 효과를 지닙니다.',
+      atkRatio: 0.12,
+      atkStep: 0.015,
+      hpRatio: 1.05,
+      hpStep: 0.06,
+      interval: 1.65,
+      frontMitigate: 0.30,
+      critBonus: 0,
+      unlockGem: 100,
+      baseCost: 10000,
+      maxLv: 10,
+      skillName: '🛡️ 수호의 일격',
+      skillCd: 9,
+      skillMult: 0.38,
+      skillStep: 0.035,
+      skillHealPct: 0.12,
+      skillDesc: lv => `방패 강타(${Math.round((0.38 + (lv - 1) * 0.035) * 100)}%) + 아군 체력 12% 회복`
+    },
+    {
+      id: 'aria',
+      name: '바람 궁수 아리아',
+      role: '원거리 · 궁수',
+      img: 'assets/ally-aria.png',
+      desc: '바람의 가호를 담은 화살로 후열에서 안정적인 화력을 지원하는 원거리 딜러입니다.',
+      atkRatio: 0.24,
+      atkStep: 0.028,
+      hpRatio: 0.55,
+      hpStep: 0.04,
+      interval: 1.28,
+      frontMitigate: 0,
+      critBonus: 10,
+      unlockGem: 100,
+      baseCost: 10500,
+      maxLv: 10,
+      skillName: '🏹 바람 연사',
+      skillCd: 9,
+      skillMult: 0.62,
+      skillStep: 0.055,
+      skillHealPct: 0,
+      skillDesc: lv => `바람 화살(${Math.round((0.62 + (lv - 1) * 0.055) * 100)}%) · 치명타 +15%`
+    },
+    {
+      id: 'kain',
+      name: '그림자 도적 세라',
+      role: '암살자 · 도적',
+      img: 'assets/ally-kain.png',
+      desc: '체력은 낮지만 가장 빠른 쌍단검 연타와 치명타로 폭딜을 넣는 암살자입니다.',
+      atkRatio: 0.21,
+      atkStep: 0.024,
+      hpRatio: 0.46,
+      hpStep: 0.035,
+      interval: 0.88,
+      frontMitigate: 0,
+      critBonus: 22,
+      unlockGem: 100,
+      baseCost: 11000,
+      maxLv: 10,
+      skillName: '🗡️ 그림자 일섬',
+      skillCd: 7.5,
+      skillMult: 0.72,
+      skillStep: 0.065,
+      skillHealPct: 0,
+      skillGuaranteedCrit: true,
+      skillDesc: lv => `급소 일격(${Math.round((0.72 + (lv - 1) * 0.065) * 100)}%) · 확정 치명타`
+    }
+  ];
+  const ALLY_MAP = Object.fromEntries(ALLIES.map(a => [a.id, a]));
+  const allyCooldowns = {};
+  const allySkillCooldowns = {};
+  let selectedTileUnitId = null;
 
   const PITY_MAX = { weapon: 300, armor: 300, pet: 200, skill: 200, skin: 200 };
   const MAX_OFFLINE_MS = 8 * 60 * 60 * 1000;
@@ -190,11 +273,29 @@
     return [primary, ...alive.filter(e => e.uid !== primary.uid)].slice(0, maxTargets);
   }
 
+  const BOSS_SKILLS = {
+    0: { name: '점액 파동', icon: '💧', target: 'all', mult: 0.8, cd: 7.5, color: '#5eead4' },
+    1: { name: '포자 폭발', icon: '🍄', target: 'all', mult: 0.9, cd: 8.0, color: '#c084fc' },
+    2: { name: '분노 돌진', icon: '🐗', target: 'front', mult: 1.9, cd: 7.0, color: '#f97316' },
+    3: { name: '가시 비', icon: '🌰', target: 'all', mult: 0.85, cd: 7.5, color: '#fbbf24' },
+    4: { name: '빙결 베기', icon: '❄️', target: 'front', mult: 1.7, cd: 7.0, color: '#7dd3fc' },
+    5: { name: '유령 불꽃', icon: '🎃', target: 'back', mult: 1.4, cd: 7.2, color: '#fb923c' },
+    6: { name: '결정 지진', icon: '💎', target: 'all', mult: 1.0, cd: 8.5, color: '#a5b4fc' },
+    7: { name: '여우불 연화', icon: '🔥', target: 'front', mult: 1.8, cd: 7.0, color: '#f43f5e' },
+    8: { name: '인분 폭풍', icon: '🌙', target: 'all', mult: 0.9, cd: 8.0, color: '#d8b4fe' },
+    9: { name: '심해 섬광', icon: '🏮', target: 'back', mult: 1.5, cd: 7.2, color: '#38bdf8' }
+  };
+
   function ensureEnemyCombatFields(e, idx = 0) {
     const isBoss = Boolean(e.isBoss);
     if (typeof e.atk !== 'number') e.atk = unitAtk(s.stage, isBoss);
     if (typeof e.atkInterval !== 'number') e.atkInterval = isBoss ? 1.65 : +(1.5 + (idx % 3) * 0.25).toFixed(2);
     if (typeof e.atkTimer !== 'number') e.atkTimer = +(0.6 + idx * 0.48).toFixed(2);
+    if (isBoss && !e.isGuardian) {
+      const sk = BOSS_SKILLS[e.type % 10] || BOSS_SKILLS[0];
+      if (typeof e.skillCd !== 'number') e.skillCd = sk.cd;
+      if (typeof e.skillTimer !== 'number') e.skillTimer = +(3.8 + (e.type % 3) * 0.45).toFixed(2);
+    }
     return e;
   }
 
@@ -226,6 +327,15 @@
   let savedStageEnemies = null;
   let savedStageDead = false;
   let savedFocusedUid = null;
+  let spawnTimer = null;
+
+  function scheduleSpawn(reset, forceBoss, delayMs) {
+    clearTimeout(spawnTimer);
+    spawnTimer = setTimeout(() => {
+      spawnTimer = null;
+      if (!guardianMode) spawn(reset, forceBoss);
+    }, delayMs);
+  }
 
   function syncBattleCanvas(isSpawn = false) {
     const target = getPrimaryTarget();
@@ -275,19 +385,110 @@
     return total;
   }
 
-  function effStats() {
+  function ensurePartyState() {
+    if (!s.ownedAllies || typeof s.ownedAllies !== 'object') s.ownedAllies = {};
+    for (const a of ALLIES) {
+      const v = Number(s.ownedAllies[a.id]);
+      if (!Number.isFinite(v) || v < 0) s.ownedAllies[a.id] = 0;
+    }
+    if (!Array.isArray(s.deployedAllies)) s.deployedAllies = [];
+    s.deployedAllies = s.deployedAllies.filter(id => ALLY_MAP[id] && (s.ownedAllies[id] || 0) > 0).slice(0, MAX_DEPLOYED_ALLIES);
+    if (!s.formation || typeof s.formation !== 'object') s.formation = { hero: 'back', luna: 'front', aria: 'back', kain: 'front' };
+    s.formation.hero = s.formation.hero === 'front' ? 'front' : 'back';
+    if (!s.formationRows || typeof s.formationRows !== 'object') s.formationRows = { hero: 1, luna: 1, aria: 0, kain: 2 };
+    const normRow = v => Math.max(0, Math.min(2, Number.isInteger(v) ? v : 1));
+    s.formationRows.hero = normRow(s.formationRows.hero);
+    for (const a of ALLIES) {
+      if (s.formation[a.id] !== 'front' && s.formation[a.id] !== 'back') {
+        s.formation[a.id] = a.id === 'aria' ? 'back' : 'front';
+      }
+      s.formationRows[a.id] = normRow(s.formationRows[a.id]);
+    }
+  }
+
+  function getAllyMaxHp(id) {
+    const a = ALLY_MAP[id];
+    if (!a) return 100;
     const b = getPetBonus();
     const col = getCollectionBonus();
+    const heroBaseMax = Math.round((s.hp + col.hp) * (1 + b.hpPct / 100));
+    const lv = (s.ownedAllies && s.ownedAllies[id]) || 1;
+    const mult = (a.hpRatio || 1.0) + (lv - 1) * (a.hpStep || 0.06);
+    return Math.max(50, Math.round(heroBaseMax * mult));
+  }
+
+  function ensureAllyHp() {
+    if (!s.allyHp || typeof s.allyHp !== 'object') s.allyHp = {};
+    for (const a of ALLIES) {
+      const maxHp = getAllyMaxHp(a.id);
+      if (!Number.isFinite(s.allyHp[a.id])) s.allyHp[a.id] = maxHp;
+      s.allyHp[a.id] = Math.max(0, Math.min(maxHp, s.allyHp[a.id]));
+    }
+  }
+
+  function restoreAlliesHp() {
+    if (!s.allyHp || typeof s.allyHp !== 'object') s.allyHp = {};
+    for (const a of ALLIES) s.allyHp[a.id] = getAllyMaxHp(a.id);
+  }
+
+  function getFormationPayload() {
+    ensurePartyState();
+    ensureAllyHp();
+    const es = effStats();
+    const heroMaxHp = Math.max(1, es.hp || 100);
+    const heroHp = Math.max(0, Math.min(heroMaxHp, s.playerHp || 0));
     return {
-      atk: Math.round((s.atk + col.atk) * (1 + b.atkPct / 100)),
+      heroPos: s.formation.hero,
+      heroRow: s.formationRows.hero,
+      heroHp,
+      heroMaxHp,
+      heroDead: heroHp <= 0,
+      allies: s.deployedAllies.map(id => {
+        const maxHp = getAllyMaxHp(id);
+        const hp = Math.max(0, Math.min(maxHp, Number.isFinite(s.allyHp[id]) ? s.allyHp[id] : maxHp));
+        return {
+          id,
+          pos: s.formation[id] || 'front',
+          row: s.formationRows[id] ?? 1,
+          hp,
+          maxHp,
+          dead: hp <= 0
+        };
+      })
+    };
+  }
+
+  function emitPartyChange() {
+    const payload = getFormationPayload();
+    window.RPG_PARTY = payload;
+    dispatchEvent(new CustomEvent('partyChange', { detail: payload }));
+    const badge = $('partyMenuBadge');
+    if (badge) {
+      const fCnt = (payload.heroPos === 'front' ? 1 : 0) + payload.allies.filter(a => a.pos === 'front').length;
+      const bCnt = (payload.heroPos === 'back' ? 1 : 0) + payload.allies.filter(a => a.pos === 'back').length;
+      badge.textContent = `전열 ${fCnt} · 후열 ${bCnt}`;
+    }
+  }
+
+  function effStats() {
+    ensurePartyState();
+    const b = getPetBonus();
+    const col = getCollectionBonus();
+    const heroPos = s.formation.hero;
+    const posAtkMult = heroPos === 'front' ? 1.10 : 1.0;
+    const posDefMult = heroPos === 'front' ? 1.20 : 1.0;
+    const posCrit = heroPos === 'back' ? 5 : 0;
+    return {
+      atk: Math.round((s.atk + col.atk) * (1 + b.atkPct / 100) * posAtkMult),
       hp: Math.round((s.hp + col.hp) * (1 + b.hpPct / 100)),
-      crit: Math.min(85, s.crit + col.crit + b.crit),
-      def: s.def + col.def + b.def,
+      crit: Math.min(85, s.crit + col.crit + b.crit + posCrit),
+      def: Math.round((s.def + col.def + b.def) * posDefMult),
       regen: s.regen + col.regen + b.regen,
       goldMult: 1 + (b.goldPct + col.goldPct) / 100,
       cdr: col.cdr,
       bonus: b,
-      collection: col
+      collection: col,
+      heroPos
     };
   }
 
@@ -372,8 +573,10 @@
     if (skipHint) skipHint.classList.remove('hidden');
     res.classList.add('hidden');
     clearTimeout(gachaTimer);
+    if (window.SFX) window.SFX.gachaOpen();
     gachaRevealFn = () => {
       gachaRevealFn = null;
+      if (window.SFX) window.SFX.gachaReveal(rarity);
       orb.classList.add('hidden');
       if (skipHint) skipHint.classList.add('hidden');
       $('gachaBadge').textContent = badgeText;
@@ -401,8 +604,10 @@
     if (skipHint) skipHint.classList.remove('hidden');
     res.classList.add('hidden');
     clearTimeout(gachaTimer);
+    if (window.SFX) window.SFX.gachaOpen();
     gachaRevealFn = () => {
       gachaRevealFn = null;
+      if (window.SFX) window.SFX.gachaReveal(topRarity);
       orb.classList.add('hidden');
       if (skipHint) skipHint.classList.add('hidden');
       $('gachaBadge').textContent = badgeText;
@@ -551,36 +756,50 @@
     const maxHp = tgt ? Math.max(1, tgt.maxHp) : 1;
     s.enemy = curHp; s.maxEnemy = maxHp;
 
-    $('enemyHpText').textContent = `${curHp} / ${maxHp}`;
-    $('enemyHp').style.width = (curHp / maxHp) * 100 + '%';
-    $('playerHpText').textContent = `${Math.ceil(s.playerHp)} / ${es.hp}`;
-    $('playerHp').style.width = Math.max(0, (s.playerHp / es.hp) * 100) + '%';
-
-    const sub = Math.max(1, Math.min(MAX_SUB_STAGE, s.subStage || 1));
-    const stageLabel = `${s.stage}-${sub}`;
-    const stageTag = s.bossActive ? 'BOSS!' : s.repeatStage ? '반복' : '';
-    $('stageName').textContent = `${stageLabel} · ${theme.name}${stageTag ? ` (${stageTag})` : ''}`;
-
-    const baseName = tgt ? tgt.name : names[s.monsterIndex % 4];
-    const extraCount = Math.max(0, alive.length - 1);
-    const labelName = tgt && tgt.isBoss ? `👑 [보스] ${baseName}` : baseName;
-    document.querySelector('.enemy-hud>span').textContent = extraCount > 0 ? `${labelName} 외 ${extraCount}` : labelName;
-    const enemyBar = document.querySelector('.bar.enemy'); if (enemyBar) enemyBar.classList.toggle('is-boss', Boolean(tgt && tgt.isBoss));
-
-    const gemAmt = stageBossGem(s.stage), cleared = isStageCleared(s.stage);
-    const rewardLabel = cleared
-      ? `${s.stage}-${MAX_SUB_STAGE} 재클리어 시 💎 ${gemAmt} (20%)`
-      : `${s.stage}-${MAX_SUB_STAGE} 최초 클리어 시 💎 ${gemAmt} 지급`;
-    const bossBar = $('bossQuestBar'), bossPill = $('bossRewardText');
-    if (bossBar) bossBar.classList.toggle('is-boss', s.bossActive);
-    if (s.bossActive) {
-      $('killsText').textContent = `👑 ${s.stage}-${MAX_SUB_STAGE} 보스 라운드! (남은 적 ${alive.length}마리)`;
-      $('questProgress').style.width = '100%';
-      if (bossPill) { bossPill.textContent = rewardLabel; bossPill.classList.add('active'); }
+    if (guardianMode) {
+      $('enemyHpText').textContent = 'HP ∞';
+      $('enemyHp').style.width = '100%';
+      if ($('playerHpText')) $('playerHpText').textContent = `${Math.ceil(s.playerHp)} / ${es.hp}`;
+      if ($('playerHp')) $('playerHp').style.width = Math.max(0, (s.playerHp / es.hp) * 100) + '%';
+      emitPartyChange();
+      $('stageName').textContent = '🏛️ 고대 수호신의 성소 (주간 딜체크)';
+      const eSpan = document.querySelector('.enemy-hud>span');
+      if (eSpan) eSpan.textContent = '고대 수호신';
+      const enemyBar = document.querySelector('.bar.enemy');
+      if (enemyBar) enemyBar.classList.add('is-boss');
     } else {
-      $('killsText').textContent = `${stageLabel} / ${s.stage}-${MAX_SUB_STAGE}`;
-      $('questProgress').style.width = Math.min((sub / MAX_SUB_STAGE) * 100, 100) + '%';
-      if (bossPill) { bossPill.textContent = rewardLabel; bossPill.classList.remove('active'); }
+      $('enemyHpText').textContent = `${curHp} / ${maxHp}`;
+      $('enemyHp').style.width = (curHp / maxHp) * 100 + '%';
+      if ($('playerHpText')) $('playerHpText').textContent = `${Math.ceil(s.playerHp)} / ${es.hp}`;
+      if ($('playerHp')) $('playerHp').style.width = Math.max(0, (s.playerHp / es.hp) * 100) + '%';
+      emitPartyChange();
+
+      const sub = Math.max(1, Math.min(MAX_SUB_STAGE, s.subStage || 1));
+      const stageLabel = `${s.stage}-${sub}`;
+      const stageTag = s.bossActive ? 'BOSS!' : s.repeatStage ? '반복' : '';
+      $('stageName').textContent = `${stageLabel} · ${theme.name}${stageTag ? ` (${stageTag})` : ''}`;
+
+      const baseName = tgt ? tgt.name : names[s.monsterIndex % names.length];
+      const extraCount = Math.max(0, alive.length - 1);
+      const labelName = tgt && tgt.isBoss ? `👑 [보스] ${baseName}` : baseName;
+      document.querySelector('.enemy-hud>span').textContent = extraCount > 0 ? `${labelName} 외 ${extraCount}` : labelName;
+      const enemyBar = document.querySelector('.bar.enemy'); if (enemyBar) enemyBar.classList.toggle('is-boss', Boolean(tgt && tgt.isBoss));
+
+      const gemAmt = stageBossGem(s.stage), cleared = isStageCleared(s.stage);
+      const rewardLabel = cleared
+        ? `${s.stage}-${MAX_SUB_STAGE} 재클리어 시 💎 ${gemAmt} (20%)`
+        : `${s.stage}-${MAX_SUB_STAGE} 최초 클리어 시 💎 ${gemAmt} 지급`;
+      const bossBar = $('bossQuestBar'), bossPill = $('bossRewardText');
+      if (bossBar) bossBar.classList.toggle('is-boss', s.bossActive);
+      if (s.bossActive) {
+        if ($('killsText')) $('killsText').textContent = `👑 ${s.stage}-${MAX_SUB_STAGE} 보스 라운드! (남은 적 ${alive.length}마리)`;
+        if ($('questProgress')) $('questProgress').style.width = '100%';
+        if (bossPill) { bossPill.textContent = rewardLabel; bossPill.classList.add('active'); }
+      } else {
+        if ($('killsText')) $('killsText').textContent = `${stageLabel} / ${s.stage}-${MAX_SUB_STAGE}`;
+        if ($('questProgress')) $('questProgress').style.width = Math.min((sub / MAX_SUB_STAGE) * 100, 100) + '%';
+        if (bossPill) { bossPill.textContent = rewardLabel; bossPill.classList.remove('active'); }
+      }
     }
 
     if ($('previousStage')) $('previousStage').disabled = s.stage <= 1;
@@ -622,10 +841,15 @@
   }
 
   function spawn(reset, forceBoss = false) {
+    if (guardianMode) return;
+    clearTimeout(spawnTimer);
+    spawnTimer = null;
     s.dead = false; s.bossActive = Boolean(forceBoss); focusedUid = null;
     s.monsterIndex = reset ? 0 : s.monsterIndex + 1;
     s.enemies = buildWave(s.stage, s.bossActive);
     s.playerHp = effStats().hp;
+    restoreAlliesHp();
+    emitPartyChange();
     emitThemeChange();
     save();
     if (s.bossActive) {
@@ -644,7 +868,9 @@
   }
 
   function checkWaveCleared() {
+    if (guardianMode) return;
     if (getLivingEnemies().length > 0) return;
+    if (window.SFX) window.SFX.kill();
     s.dead = true; s.kills++; focusedUid = null;
     if (typeof ensureQuestState === 'function') {
       const q = ensureQuestState();
@@ -675,17 +901,18 @@
       } else {
         showToast(`👑 ${clearTag}! 💎 +${gemGain} · 🪙 +${goldGain} (${s.stage}-1 반복)`);
       }
-      setTimeout(() => spawn(false, false), 1150);
+      scheduleSpawn(false, false, 1150);
       return;
     }
     s.gold += baseGold;
     s.subStage = Math.min(MAX_SUB_STAGE, (s.subStage || 1) + 1);
     const nextIsBoss = s.subStage >= MAX_SUB_STAGE;
-    setTimeout(() => spawn(nextIsBoss, nextIsBoss), 900);
+    scheduleSpawn(nextIsBoss, nextIsBoss, 900);
   }
 
   function hit() {
-    if (s.dead) return;
+    if (s.dead || s.playerHp <= 0) return;
+    if (guardianMode && !scRunning) return;
     const target = getPrimaryTarget();
     if (!target) return;
     const es = effStats();
@@ -693,6 +920,7 @@
     const crit = Math.random() * 100 < es.crit;
     if (crit) d *= 1.75;
     const dmg = Math.ceil(d);
+    if (window.SFX) (crit ? window.SFX.crit() : window.SFX.hit());
     if (guardianMode && target.isGuardian) {
       if (typeof recordGuardianDmg === 'function') recordGuardianDmg(dmg);
       dispatchEvent(new CustomEvent('battleHit', { detail: { uid: target.uid, damage: dmg, crit, dead: false } }));
@@ -712,7 +940,8 @@
   }
 
   function castSkill(skillId, isAuto = false) {
-    const sk = SKILL_MAP[skillId]; if (!sk || s.dead) return;
+    const sk = SKILL_MAP[skillId]; if (!sk || s.dead || s.playerHp <= 0) return;
+    if (guardianMode && !scRunning) return;
     const lv = s.ownedSkills[skillId] || 0; if (!lv) return;
     if ((skillCooldowns[skillId] || 0) > 0.01) return;
     const es = effStats();
@@ -751,37 +980,278 @@
       }
     }
 
-    showSkillPop(`${sk.icon} ${sk.name}!`, sk.color);
-    dispatchEvent(new CustomEvent('skillCast', { detail: { id: sk.id, color: sk.color, heal: healAmount, hits } }));
+    if (window.SFX) window.SFX.skill();
+    dispatchEvent(new CustomEvent('skillCast', { detail: { id: sk.id, name: sk.name, icon: sk.icon, color: sk.color, heal: healAmount, hits } }));
     if (guardianMode) { syncBattleCanvas(false); return; }
     checkWaveCleared();
     syncBattleCanvas(false);
     save();
   }
 
+  function tickAllies(dt) {
+    if (s.dead) return;
+    if (guardianMode && !scRunning) return;
+    ensurePartyState();
+    const target = getPrimaryTarget();
+    if (!target) return;
+    const es = effStats();
+    let anyChanged = false;
+    for (const id of s.deployedAllies) {
+      const ally = ALLY_MAP[id];
+      if (!ally) continue;
+      ensureAllyHp();
+      if ((s.allyHp[id] || 0) <= 0) continue; // 기절한 동료는 공격/스킬 불가
+      const lv = Math.min(ally.maxLv || 10, s.ownedAllies[id] || 1);
+      const posMult = s.formation[id] === 'front' ? 1.10 : 1.0;
+      const critBonus = (s.formation[id] === 'back' ? 5 : 0) + (ally.critBonus || 0);
+
+      // 동료 고유 자동 스킬
+      if (ally.skillCd) {
+        allySkillCooldowns[id] = (allySkillCooldowns[id] ?? ally.skillCd) - dt;
+        if (allySkillCooldowns[id] <= 0) {
+          allySkillCooldowns[id] = ally.skillCd;
+          const skMult = ally.skillMult + (lv - 1) * ally.skillStep;
+          let rawSk = es.atk * skMult * posMult * (0.95 + Math.random() * 0.1);
+          const skCrit = ally.skillGuaranteedCrit ? true : (Math.random() * 100 < (es.crit + critBonus + (ally.id === 'aria' ? 15 : 0)));
+          if (skCrit) rawSk *= 1.75;
+          const dmg = Math.max(1, Math.ceil(rawSk));
+          const heroHeal = ally.skillHealPct ? Math.ceil(es.hp * ally.skillHealPct) : 0;
+          const allyMax = getAllyMaxHp(id);
+          const allyHeal = ally.skillHealPct ? Math.ceil(allyMax * ally.skillHealPct) : 0;
+          if (heroHeal > 0) s.playerHp = Math.min(es.hp, s.playerHp + heroHeal);
+          if (allyHeal > 0) s.allyHp[id] = Math.min(allyMax, (s.allyHp[id] || 0) + allyHeal);
+          if (window.SFX) window.SFX.skill();
+          if (guardianMode && target.isGuardian) {
+            if (typeof recordGuardianDmg === 'function') recordGuardianDmg(dmg);
+            dispatchEvent(new CustomEvent('allySkill', { detail: { allyId: id, uid: target.uid, skillName: ally.skillName, damage: dmg, heal: allyHeal, dead: false } }));
+            emitPartyChange();
+            syncBattleCanvas(false);
+          } else {
+            target.hp = Math.max(0, target.hp - dmg);
+            const dead = target.hp <= 0;
+            if (dead) {
+              target.dead = true;
+              if (focusedUid === target.uid) focusedUid = null;
+            }
+            dispatchEvent(new CustomEvent('allySkill', { detail: { allyId: id, uid: target.uid, skillName: ally.skillName, damage: dmg, heal: allyHeal, dead } }));
+            checkWaveCleared();
+            emitPartyChange();
+            syncBattleCanvas(false);
+            anyChanged = true;
+          }
+          continue;
+        }
+      }
+
+      allyCooldowns[id] = (allyCooldowns[id] || ally.interval) - dt;
+      if (allyCooldowns[id] > 0) continue;
+      allyCooldowns[id] = ally.interval;
+      let d = es.atk * (ally.atkRatio + (lv - 1) * ally.atkStep) * posMult * (0.9 + Math.random() * 0.2);
+      const crit = Math.random() * 100 < (es.crit + critBonus);
+      if (crit) d *= 1.75;
+      const dmg = Math.max(1, Math.ceil(d));
+      if (guardianMode && target.isGuardian) {
+        if (typeof recordGuardianDmg === 'function') recordGuardianDmg(dmg);
+        dispatchEvent(new CustomEvent('allyAttack', { detail: { allyId: id, uid: target.uid, damage: dmg, crit, dead: false } }));
+        syncBattleCanvas(false);
+        continue;
+      }
+      target.hp = Math.max(0, target.hp - dmg);
+      const dead = target.hp <= 0;
+      if (dead) {
+        target.dead = true;
+        if (focusedUid === target.uid) focusedUid = null;
+      }
+      dispatchEvent(new CustomEvent('allyAttack', { detail: { allyId: id, uid: target.uid, damage: dmg, crit, dead } }));
+      checkWaveCleared();
+      syncBattleCanvas(false);
+      anyChanged = true;
+    }
+    if (anyChanged) save();
+  }
+
   function tickEnemyAttacks(dt) {
     if (s.dead || guardianMode) return;
     const alive = getLivingEnemies();
     if (!alive.length) return;
+    ensurePartyState();
+    ensureAllyHp();
     const es = effStats();
     let changed = false;
 
     for (const en of alive) {
+      const aliveFrontAllies = s.deployedAllies.filter(id => s.formation[id] === 'front' && (s.allyHp[id] || 0) > 0);
+      const aliveBackAllies = s.deployedAllies.filter(id => s.formation[id] === 'back' && (s.allyHp[id] || 0) > 0);
+      const heroAlive = s.playerHp > 0;
+      const heroInFront = s.formation.hero === 'front' && heroAlive;
+      const heroInBack = s.formation.hero === 'back' && heroAlive;
+
+      // 보스 고유 스킬 발동 체크
+      if (en.isBoss && !en.isGuardian && typeof en.skillTimer === 'number') {
+        en.skillTimer -= dt;
+        if (en.skillTimer <= 0) {
+          const sk = BOSS_SKILLS[en.type % 10] || BOSS_SKILLS[0];
+          en.skillTimer = sk.cd;
+          en.atkTimer = Math.max(en.atkTimer, 0.9);
+
+          const frontTargets = [];
+          if (heroInFront) frontTargets.push({ target: 'hero', allyId: null });
+          for (const aid of aliveFrontAllies) frontTargets.push({ target: 'ally', allyId: aid });
+          const backTargets = [];
+          if (heroInBack) backTargets.push({ target: 'hero', allyId: null });
+          for (const aid of aliveBackAllies) backTargets.push({ target: 'ally', allyId: aid });
+
+          let skillTargets = [];
+          if (sk.target === 'all') {
+            skillTargets = [...frontTargets, ...backTargets];
+          } else if (sk.target === 'front') {
+            skillTargets = frontTargets.length ? frontTargets : backTargets;
+          } else if (sk.target === 'back') {
+            skillTargets = backTargets.length ? backTargets : frontTargets;
+          }
+
+          if (skillTargets.length > 0) {
+            const hits = [];
+            const fallenAllies = [];
+            let heroFell = false;
+            const rawBase = Math.max(1, Math.round(en.atk * sk.mult) - es.def);
+
+            for (const tgt of skillTargets) {
+              if (tgt.target === 'ally' && tgt.allyId) {
+                const allyDef = ALLY_MAP[tgt.allyId];
+                const mitigate = (allyDef && allyDef.frontMitigate) ? (1 - allyDef.frontMitigate) : 1.0;
+                const dmg = Math.max(1, Math.round(rawBase * mitigate));
+                const prevHp = s.allyHp[tgt.allyId] || 0;
+                s.allyHp[tgt.allyId] = Math.max(0, prevHp - dmg);
+                hits.push({ target: 'ally', allyId: tgt.allyId, damage: dmg });
+                if (prevHp > 0 && s.allyHp[tgt.allyId] <= 0) fallenAllies.push(tgt.allyId);
+              } else {
+                const dmg = Math.max(1, rawBase);
+                const prevHeroHp = s.playerHp;
+                s.playerHp = Math.max(0, prevHeroHp - dmg);
+                hits.push({ target: 'hero', allyId: null, damage: dmg });
+                if (prevHeroHp > 0 && s.playerHp <= 0) heroFell = true;
+              }
+            }
+
+            changed = true;
+            emitPartyChange();
+            dispatchEvent(new CustomEvent('bossSkill', {
+              detail: {
+                uid: en.uid,
+                type: en.type,
+                name: sk.name,
+                icon: sk.icon,
+                color: sk.color,
+                targetMode: sk.target,
+                hits
+              }
+            }));
+
+            const anyAliveNow = s.playerHp > 0 || s.deployedAllies.some(id => (s.allyHp[id] || 0) > 0);
+            if (!anyAliveNow) {
+              s.dead = true;
+              const wasBoss = s.bossActive;
+              s.bossActive = false;
+              s.subStage = 1;
+              showToast(wasBoss ? `보스 스킬 [${sk.name}]에 파티가 전멸해 ${s.stage}-1부터 다시 도전합니다.` : `파티 전멸! ${s.stage}-1부터 다시 도전합니다.`);
+              scheduleSpawn(true, false, 1200);
+              break;
+            }
+            for (const aid of fallenAllies) {
+              const a = ALLY_MAP[aid];
+              showToast(`🛡️ ${a ? a.name : '동료'}이(가) [${sk.name}]에 쓰러졌습니다! (다음 웨이브에서 부활)`);
+            }
+            if (heroFell) {
+              showToast(`주인공이 [${sk.name}]에 쓰러졌습니다! 살아 있는 동료가 라운드를 이어갑니다.`);
+            }
+            continue;
+          }
+        }
+      }
+
       en.atkTimer -= dt;
       if (en.atkTimer > 0) continue;
       en.atkTimer = en.atkInterval;
-      const dmg = Math.max(1, Math.round(en.atk) - es.def);
-      s.playerHp = Math.max(0, s.playerHp - dmg);
-      changed = true;
-      dispatchEvent(new CustomEvent('enemyAttack', { detail: { uid: en.uid, damage: dmg, isBoss: Boolean(en.isBoss) } }));
-      if (!s.playerHp) {
+
+      if (!heroAlive && !aliveFrontAllies.length && !aliveBackAllies.length) {
         s.dead = true;
         const wasBoss = s.bossActive;
         s.bossActive = false;
         s.subStage = 1;
-        showToast(wasBoss ? `보스 라운드 실패! ${s.stage}-1부터 다시 도전합니다.` : `쓰러졌어요! ${s.stage}-1부터 다시 도전합니다.`);
-        setTimeout(() => spawn(true, false), 1200);
+        showToast(wasBoss ? `파티 전멸! ${s.stage}-1부터 다시 도전합니다.` : `파티 전멸! ${s.stage}-1부터 다시 도전합니다.`);
+        scheduleSpawn(true, false, 1200);
         break;
+      }
+
+      let hitTarget = 'hero';
+      let hitAllyId = null;
+      let mitigate = 1.0;
+
+      if (aliveFrontAllies.length > 0 && (!heroInFront || Math.random() < 0.65)) {
+        hitTarget = 'ally';
+        hitAllyId = aliveFrontAllies[Math.floor(Math.random() * aliveFrontAllies.length)];
+        const allyDef = ALLY_MAP[hitAllyId];
+        if (allyDef && allyDef.frontMitigate) mitigate = 1 - allyDef.frontMitigate;
+      } else if (heroInFront) {
+        hitTarget = 'hero';
+      } else if (aliveBackAllies.length > 0 && (!heroAlive || Math.random() < 0.35)) {
+        hitTarget = 'ally';
+        hitAllyId = aliveBackAllies[Math.floor(Math.random() * aliveBackAllies.length)];
+      } else if (heroAlive) {
+        hitTarget = 'hero';
+      } else if (aliveFrontAllies.length > 0) {
+        hitTarget = 'ally';
+        hitAllyId = aliveFrontAllies[0];
+      } else if (aliveBackAllies.length > 0) {
+        hitTarget = 'ally';
+        hitAllyId = aliveBackAllies[0];
+      }
+
+      const rawDmg = Math.max(1, Math.round(en.atk) - es.def);
+      const dmg = Math.max(1, Math.round(rawDmg * mitigate));
+
+      if (hitTarget === 'ally' && hitAllyId) {
+        const prevHp = s.allyHp[hitAllyId] || 0;
+        s.allyHp[hitAllyId] = Math.max(0, prevHp - dmg);
+        changed = true;
+        emitPartyChange();
+        dispatchEvent(new CustomEvent('enemyAttack', { detail: { uid: en.uid, damage: dmg, isBoss: Boolean(en.isBoss), target: 'ally', allyId: hitAllyId } }));
+        if (prevHp > 0 && s.allyHp[hitAllyId] <= 0) {
+          const a = ALLY_MAP[hitAllyId];
+          const anyAliveNow = s.playerHp > 0 || s.deployedAllies.some(id => (s.allyHp[id] || 0) > 0);
+          if (!anyAliveNow) {
+            s.dead = true;
+            const wasBoss = s.bossActive;
+            s.bossActive = false;
+            s.subStage = 1;
+            showToast(wasBoss ? `파티 전멸! ${s.stage}-1부터 다시 도전합니다.` : `파티 전멸! ${s.stage}-1부터 다시 도전합니다.`);
+            scheduleSpawn(true, false, 1200);
+            break;
+          }
+          showToast(`🛡️ ${a ? a.name : '동료'}이(가) 쓰러졌습니다! (다음 웨이브에서 부활)`);
+        }
+        continue;
+      }
+
+      const prevHeroHp = s.playerHp;
+      s.playerHp = Math.max(0, prevHeroHp - dmg);
+      changed = true;
+      emitPartyChange();
+      dispatchEvent(new CustomEvent('enemyAttack', { detail: { uid: en.uid, damage: dmg, isBoss: Boolean(en.isBoss), target: 'hero', allyId: null } }));
+      if (prevHeroHp > 0 && s.playerHp <= 0) {
+        const anyAllyAlive = s.deployedAllies.some(id => (s.allyHp[id] || 0) > 0);
+        if (!anyAllyAlive) {
+          s.dead = true;
+          const wasBoss = s.bossActive;
+          s.bossActive = false;
+          s.subStage = 1;
+          showToast(wasBoss ? `보스 라운드 실패! 파티가 전멸해 ${s.stage}-1부터 다시 도전합니다.` : `파티 전멸! ${s.stage}-1부터 다시 도전합니다.`);
+          scheduleSpawn(true, false, 1200);
+          break;
+        } else {
+          showToast('주인공이 쓰러졌습니다! 살아 있는 동료가 라운드를 이어갑니다.');
+        }
       }
     }
     if (changed) save();
@@ -1007,17 +1477,125 @@
     s.enemies = buildWave(s.stage, s.bossActive);
   }
 
-  emitSkinChange(); emitPetChange(); emitThemeChange();
+  // ===== 2배속 시스템 (나중에 패키지/광고 연동용 게이트 포함) =====
+  // 정책 변경: 'free' (테스트 무료) | 'ad' (광고 시청 기간권) | 'pack' (영구 패키지)
+  const SPEED2X_POLICY = 'free';
+
+  function isSpeed2xUnlocked() {
+    if (SPEED2X_POLICY === 'free') return true;
+    if (s.speed2xOwned) return true;
+    if ((s.speed2xPassUntil || 0) > Date.now()) return true;
+    return false;
+  }
+
+  function getSpeedMult() {
+    return (s.speed2x && isSpeed2xUnlocked()) ? 2 : 1;
+  }
+
+  function updateSpeed2xBtn() {
+    const btn = $('speed2xBtn');
+    if (!btn) return;
+    const unlocked = isSpeed2xUnlocked();
+    const active = unlocked && Boolean(s.speed2x);
+    btn.classList.toggle('on', active);
+    btn.classList.toggle('locked', !unlocked);
+    if (!unlocked) {
+      btn.textContent = SPEED2X_POLICY === 'pack' ? '🔒 2배속 패키지' : '📺 2배속 광고';
+    } else if (active) {
+      btn.textContent = '⚡ 2배속: ON';
+    } else {
+      btn.textContent = '⏩ 1배속';
+    }
+  }
+
+  function toggleSpeed2x() {
+    if (!isSpeed2xUnlocked()) {
+      showToast(SPEED2X_POLICY === 'pack'
+        ? '2배속 패키지를 구매하면 영구적으로 사용할 수 있어요!'
+        : '광고 시청 후 2배속을 사용할 수 있어요!');
+      return;
+    }
+    s.speed2x = !s.speed2x;
+    updateSpeed2xBtn();
+    dispatchEvent(new CustomEvent('speedChange', { detail: { mult: getSpeedMult() } }));
+    save();
+  }
+
+  window.RPG_SPEED2X = {
+    policy: SPEED2X_POLICY,
+    isUnlocked: isSpeed2xUnlocked,
+    getMult: getSpeedMult,
+    getState: () => ({
+      policy: SPEED2X_POLICY,
+      active: Boolean(s.speed2x && isSpeed2xUnlocked()),
+      owned: Boolean(s.speed2xOwned),
+      passUntil: s.speed2xPassUntil || 0
+    }),
+    grantPermanent: () => {
+      s.speed2xOwned = true;
+      s.speed2x = true;
+      updateSpeed2xBtn();
+      dispatchEvent(new CustomEvent('speedChange', { detail: { mult: getSpeedMult() } }));
+      showToast('⚡ 2배속 영구 패스가 활성화되었습니다!');
+      save();
+    },
+    grantPassMinutes: (minutes = 120) => {
+      const base = Math.max(Date.now(), s.speed2xPassUntil || 0);
+      s.speed2xPassUntil = base + minutes * 60000;
+      s.speed2x = true;
+      updateSpeed2xBtn();
+      dispatchEvent(new CustomEvent('speedChange', { detail: { mult: getSpeedMult() } }));
+      showToast(`⚡ ${minutes}분 동안 2배속이 활성화되었습니다!`);
+      save();
+    }
+  };
+
+  if ($('speed2xBtn')) $('speed2xBtn').onclick = toggleSpeed2x;
+  updateSpeed2xBtn();
+
+  emitSkinChange(); emitPetChange(); emitPartyChange(); emitThemeChange();
   syncBattleCanvas(true);
 
-  setInterval(hit, 1000);
-  setInterval(() => tickEnemyAttacks(0.1), 100);
+  let heroHitTimer = 1.0;
+  let regenTimer = 1.0;
   setInterval(() => {
-    const es = effStats();
-    if (!s.dead && s.playerHp < es.hp) { s.playerHp = Math.min(es.hp, s.playerHp + es.regen); save(); }
-  }, 1000);
-  setInterval(() => {
-    for (const id of Object.keys(skillCooldowns)) skillCooldowns[id] = Math.max(0, skillCooldowns[id] - 0.1);
+    const dt = 0.1 * getSpeedMult();
+
+    // 주인공 기본 공격
+    heroHitTimer -= dt;
+    if (heroHitTimer <= 0) {
+      heroHitTimer += 1.0;
+      hit();
+    }
+
+    // 적·동료 전투 틱
+    tickEnemyAttacks(dt);
+    tickAllies(dt);
+
+    // 체력 자연 회복 틱
+    regenTimer -= dt;
+    if (regenTimer <= 0) {
+      regenTimer += 1.0;
+      const es = effStats();
+      let hpChanged = false;
+      if (!s.dead && s.playerHp > 0 && s.playerHp < es.hp) { s.playerHp = Math.min(es.hp, s.playerHp + es.regen); hpChanged = true; }
+      if (!s.dead) {
+        ensureAllyHp();
+        const allyRegen = Math.max(1, Math.round(es.regen * 0.8));
+        for (const id of s.deployedAllies) {
+          const mhp = getAllyMaxHp(id);
+          if (s.allyHp[id] > 0 && s.allyHp[id] < mhp) {
+            s.allyHp[id] = Math.min(mhp, s.allyHp[id] + allyRegen);
+            hpChanged = true;
+          }
+        }
+        if (hpChanged) emitPartyChange();
+      }
+      if (hpChanged) save();
+    }
+
+    // 스킬 쿨타임 및 자동 시전
+    for (const id of Object.keys(skillCooldowns)) skillCooldowns[id] = Math.max(0, skillCooldowns[id] - dt);
     if (s.autoSkill && !s.dead) {
       for (const id of s.equippedSkills) {
         if (id && (skillCooldowns[id] || 0) <= 0.01) { castSkill(id, true); break; }
@@ -1040,6 +1618,7 @@
       if (t === 'herb') s.regen += 1;
     }
     s.level += batch.steps;
+    if (window.SFX) window.SFX.upgrade();
     if (typeof ensureQuestState === 'function') ensureQuestState().upgrades += batch.steps;
     save();
   });
@@ -1096,7 +1675,7 @@
   function ensureQuestState() {
     const tk = todayKey();
     if (!s.quest || typeof s.quest !== 'object') {
-      s.quest = { date: tk, kills: 0, waves: 0, upgrades: 0, summons: 0, claimedDaily: [], claimedAch: [], achTier: {} };
+      s.quest = { date: tk, kills: 0, waves: 0, upgrades: 0, summons: 0, claimedDaily: [], claimedAch: [], achTier: {}, loginDays: 1, lastLoginDate: tk };
     }
     if (!Array.isArray(s.quest.claimedDaily)) s.quest.claimedDaily = [];
     if (!Array.isArray(s.quest.claimedAch)) s.quest.claimedAch = [];
@@ -1104,6 +1683,11 @@
     // 기존 1회성 업적 완료 기록 → 1회차 완료로 자동 마이그레이션
     for (const id of s.quest.claimedAch) {
       if (!s.quest.achTier[id]) s.quest.achTier[id] = 1;
+    }
+    if (!Number.isFinite(s.quest.loginDays) || s.quest.loginDays < 1) s.quest.loginDays = 1;
+    if (s.quest.lastLoginDate !== tk) {
+      if (s.quest.lastLoginDate) s.quest.loginDays += 1;
+      s.quest.lastLoginDate = tk;
     }
     if (s.quest.date !== tk) {
       s.quest.date = tk;
@@ -1123,6 +1707,8 @@
     { id: 'd_sum', title: '뽑기 1회 진행', goal: 1, val: q => q.summons, gem: 5, gold: 0 }
   ];
   const ACHIEVEMENTS = [
+    { id: 'a_login', title: '성실한 용사', desc: g => `누적 출석 ${g}일 달성`, goal: t => [1, 3, 7, 14, 30, 60, 100][t] ?? (100 + (t - 6) * 50), val: () => ensureQuestState().loginDays || 1, gem: t => 10 + t * 5, gold: () => 0 },
+    { id: 'a_guardian', title: '수호신의 심판자', desc: g => `고대 수호신 최고 피해 ${g.toLocaleString()}`, goal: t => [1000, 5000, 20000, 100000, 500000, 2000000, 5000000][t] ?? (5000000 + (t - 6) * 5000000), val: () => Math.max(Number(s.guardianBestAllTime) || 0, (s.scarecrow && Number(s.scarecrow.bestDmg)) || 0), gem: t => 15 + t * 5, gold: () => 0 },
     { id: 'a_stage', title: '스테이지 돌파', desc: g => `최고 ${g}R 도달`, goal: t => 5 * (t + 1), val: () => s.maxStage, gem: t => 10 + t * 5, gold: () => 0 },
     { id: 'a_clear', title: '보스 토벌가', desc: g => `클리어 스테이지 ${g}개`, goal: t => 1 + t * 3, val: () => (s.clearedStages || []).length, gem: t => 10 + t * 5, gold: () => 0 },
     { id: 'a_waves', title: '베테랑 사냥꾼', desc: g => `누적 ${g}웨이브 클리어`, goal: t => 50 * (t + 1), val: () => s.kills, gem: () => 0, gold: t => 300 + t * 150 },
@@ -1330,11 +1916,240 @@
     updateQuestBadge();
   }
 
+  function getAllyUpgradeCost(ally, lv) {
+    return Math.round(ally.baseCost * Math.pow(2.37, Math.max(0, lv - 1)));
+  }
+
+  function moveUnitToTile(unitId, targetPos, targetRow) {
+    ensurePartyState();
+    const curPos = s.formation[unitId];
+    const curRow = s.formationRows[unitId] ?? 1;
+    if (curPos === targetPos && curRow === targetRow) return;
+
+    const deployedIds = ['hero', ...s.deployedAllies];
+    const occupant = deployedIds.find(id => id !== unitId && s.formation[id] === targetPos && (s.formationRows[id] ?? 1) === targetRow);
+    if (occupant) {
+      s.formation[occupant] = curPos;
+      s.formationRows[occupant] = curRow;
+    }
+    s.formation[unitId] = targetPos;
+    s.formationRows[unitId] = targetRow;
+    selectedTileUnitId = null;
+    emitPartyChange();
+    renderPartyModal();
+    save();
+  }
+
+  function renderPartyModal() {
+    ensurePartyState();
+    const grid = $('formationTileGrid');
+    const hint = $('formationHint');
+    const roster = $('allyRoster');
+    const countText = $('allyCountText');
+    if (countText) {
+      const ownedCnt = ALLIES.filter(a => (s.ownedAllies[a.id] || 0) > 0).length;
+      countText.textContent = `출전 ${s.deployedAllies.length + 1} / ${MAX_DEPLOYED_ALLIES + 1}명 · 보유 ${ownedCnt} / ${ALLIES.length}`;
+    }
+
+    const skin = getEquippedSkin();
+    const units = [
+      { id: 'hero', isHero: true, name: `${skin.name}`, role: '내 캐릭터', img: `assets/hero-${skin.id}.png`, pos: s.formation.hero, row: s.formationRows.hero ?? 1 }
+    ];
+    for (const id of s.deployedAllies) {
+      const a = ALLY_MAP[id];
+      if (!a) continue;
+      units.push({ id: a.id, isHero: false, name: a.name, role: `Lv.${s.ownedAllies[id] || 1}`, img: a.img, pos: s.formation[id] || 'front', row: s.formationRows[id] ?? 1 });
+    }
+    if (selectedTileUnitId && !units.some(u => u.id === selectedTileUnitId)) selectedTileUnitId = null;
+    if (hint) {
+      const selUnit = units.find(u => u.id === selectedTileUnitId);
+      hint.textContent = selUnit ? `✨ ${selUnit.name} 선택됨 — 이동할 타일을 클릭하세요` : '유닛을 클릭하거나 끌어다 원하는 타일에 배치하세요';
+    }
+
+    if (grid) {
+      const rowLabels = ['상단', '중단', '하단'];
+      const cols = ['back', 'front'];
+      const html = [];
+      for (let r = 0; r < 3; r++) {
+        for (const col of cols) {
+          const u = units.find(x => x.pos === col && x.row === r);
+          const coordText = `${col === 'front' ? '전열' : '후열'} · ${rowLabels[r]}`;
+          const moveReady = selectedTileUnitId && (!u || u.id !== selectedTileUnitId);
+          html.push(`<div class="map-tile is-${col}${moveReady ? ' move-ready' : ''}" data-tile-pos="${col}" data-tile-row="${r}">
+            <span class="map-tile-coord">${coordText}</span>
+            ${u ? `<div class="tile-unit ${u.isHero ? 'is-hero' : 'is-ally'}${selectedTileUnitId === u.id ? ' selected' : ''}" draggable="true" data-unit-id="${u.id}">
+              <img class="tile-unit-img" src="${u.img}" alt="${u.name}" />
+              <div class="tile-unit-info"><b>${u.name}</b><small>${u.role}</small></div>
+            </div>` : ''}
+          </div>`);
+        }
+      }
+      grid.innerHTML = html.join('');
+
+      grid.querySelectorAll('.map-tile').forEach(tile => {
+        const pos = tile.dataset.tilePos;
+        const row = Number(tile.dataset.tileRow);
+
+        tile.onclick = () => {
+          const uEl = tile.querySelector('.tile-unit');
+          const tileUnitId = uEl ? uEl.dataset.unitId : null;
+          if (!selectedTileUnitId) {
+            if (tileUnitId) {
+              selectedTileUnitId = tileUnitId;
+              renderPartyModal();
+            }
+            return;
+          }
+          if (selectedTileUnitId === tileUnitId) {
+            selectedTileUnitId = null;
+            renderPartyModal();
+            return;
+          }
+          moveUnitToTile(selectedTileUnitId, pos, row);
+        };
+
+        tile.ondragover = e => {
+          e.preventDefault();
+          tile.classList.add('drop-target');
+        };
+        tile.ondragleave = () => tile.classList.remove('drop-target');
+        tile.ondrop = e => {
+          e.preventDefault();
+          tile.classList.remove('drop-target');
+          const dragUnitId = e.dataTransfer.getData('text/plain');
+          if (dragUnitId && units.some(u => u.id === dragUnitId)) {
+            moveUnitToTile(dragUnitId, pos, row);
+          }
+        };
+      });
+
+      grid.querySelectorAll('.tile-unit').forEach(uEl => {
+        uEl.ondragstart = e => {
+          e.dataTransfer.setData('text/plain', uEl.dataset.unitId);
+          e.dataTransfer.effectAllowed = 'move';
+        };
+      });
+    }
+
+    if (roster) {
+      const es = effStats();
+      roster.innerHTML = ALLIES.map(a => {
+        const maxLv = a.maxLv || 10;
+        const rawLv = s.ownedAllies[a.id] || 0;
+        const unlocked = rawLv > 0;
+        const lv = unlocked ? Math.min(maxLv, rawLv) : 1;
+        const isMax = unlocked && lv >= maxLv;
+        const deployed = unlocked && s.deployedAllies.includes(a.id);
+        const cost = getAllyUpgradeCost(a, lv);
+        const unlockGem = a.unlockGem || 100;
+        const atkMult = a.atkRatio + (lv - 1) * a.atkStep;
+        const hpMult = a.hpRatio + (lv - 1) * a.hpStep;
+        const estDmg = Math.max(1, Math.round(es.atk * atkMult));
+        return `<div class="ally-card${unlocked ? '' : ' locked'}">
+          <img class="ally-card-img" src="${a.img}" alt="${a.name}" />
+          <div>
+            <div class="ally-card-head">
+              <b>${a.name}</b>
+              <span class="ally-role-badge">${a.role}</span>
+              <span class="ally-role-badge">${!unlocked ? '미개방' : isMax ? `MAX Lv.${maxLv}` : `Lv.${lv} / ${maxLv}`}</span>
+            </div>
+            <div class="ally-card-desc">${a.desc}</div>
+            ${a.skillName ? `<div class="ally-skill-box"><b>${a.skillName}</b> (${a.skillCd}초 자동) — ${a.skillDesc(lv)}</div>` : ''}
+            <div class="ally-card-stats">💚 체력 ${unlocked ? `${Math.round(s.allyHp?.[a.id] ?? getAllyMaxHp(a.id)).toLocaleString()} / ` : ''}${getAllyMaxHp(a.id).toLocaleString()} (주인공 ×${Math.round(hpMult * 100)}%) · ⚔️ 공격 약 ${estDmg.toLocaleString()} (×${Math.round(atkMult * 100)}%)${unlocked ? ` · ${deployed ? (s.formation[a.id] === 'front' ? '전열' : '후열') : '대기'}` : ''}</div>
+            <div class="ally-card-actions">
+              ${unlocked
+                ? `<button type="button" class="ally-up-btn" data-up-ally="${a.id}" ${(isMax || s.gold < cost) ? 'disabled' : ''}>${isMax ? '✨ MAX 레벨' : `강화 · 💰 ${cost.toLocaleString()}`}</button>
+                   <button type="button" class="ally-deploy-btn ${deployed ? 'active' : ''}" data-toggle-ally="${a.id}">${deployed ? '대기시키기' : '출전시키기'}</button>`
+                : `<button type="button" class="ally-unlock-btn" data-unlock-ally="${a.id}" ${s.gem < unlockGem ? 'disabled' : ''}>🔓 개방 · 💎 ${unlockGem}</button>`}
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+
+      roster.querySelectorAll('[data-unlock-ally]').forEach(btn => {
+        btn.onclick = () => {
+          const id = btn.dataset.unlockAlly;
+          const a = ALLY_MAP[id];
+          const gemCost = a.unlockGem || 100;
+          if (s.gem < gemCost) { showToast(`보석이 부족해요! (💎 ${gemCost} 필요)`); return; }
+          s.gem -= gemCost;
+          s.ownedAllies[id] = 1;
+          s.allyHp[id] = getAllyMaxHp(id);
+          if (s.deployedAllies.length < MAX_DEPLOYED_ALLIES) {
+            s.deployedAllies.push(id);
+            const occupied = (s.formation.hero === s.formation[id] && (s.formationRows.hero ?? 1) === (s.formationRows[id] ?? 1));
+            if (occupied) s.formationRows[id] = ((s.formationRows.hero ?? 1) + 1) % 3;
+          }
+          if (window.SFX) window.SFX.reward();
+          showToast(`🎉 ${a.name} 동료 개방 완료!`);
+          emitPartyChange();
+          renderPartyModal();
+          save();
+        };
+      });
+
+      roster.querySelectorAll('[data-up-ally]').forEach(btn => {
+        btn.onclick = () => {
+          const id = btn.dataset.upAlly;
+          const a = ALLY_MAP[id];
+          const maxLv = a.maxLv || 10;
+          const lv = s.ownedAllies[id] || 0;
+          if (lv < 1) { showToast('먼저 동료를 개방해 주세요!'); return; }
+          if (lv >= maxLv) { showToast('이미 최대 레벨입니다!'); return; }
+          const cost = getAllyUpgradeCost(a, lv);
+          if (s.gold < cost) { showToast('골드가 부족해요!'); return; }
+          s.gold -= cost;
+          s.ownedAllies[id] = Math.min(maxLv, lv + 1);
+          if (window.SFX) window.SFX.upgrade();
+          showToast(`${a.name} Lv.${s.ownedAllies[id]} / ${maxLv} 강화 완료!`);
+          emitPartyChange();
+          renderPartyModal();
+          save();
+        };
+      });
+
+      roster.querySelectorAll('[data-toggle-ally]').forEach(btn => {
+        btn.onclick = () => {
+          const id = btn.dataset.toggleAlly;
+          const idx = s.deployedAllies.indexOf(id);
+          if (idx >= 0) s.deployedAllies.splice(idx, 1);
+          else {
+            if (s.deployedAllies.length >= MAX_DEPLOYED_ALLIES) {
+              showToast(`최대 ${MAX_DEPLOYED_ALLIES + 1}명(주인공 + 동료 ${MAX_DEPLOYED_ALLIES}명)까지 배치할 수 있어요! 먼저 출전 중인 동료를 대기시켜 주세요.`);
+              return;
+            }
+            s.deployedAllies.push(id);
+            const occupied = (s.formation.hero === s.formation[id] && (s.formationRows.hero ?? 1) === (s.formationRows[id] ?? 1));
+            if (occupied) s.formationRows[id] = ((s.formationRows.hero ?? 1) + 1) % 3;
+          }
+          emitPartyChange();
+          renderPartyModal();
+          save();
+        };
+      });
+    }
+  }
+
+  if ($('swapFormationBtn')) {
+    $('swapFormationBtn').onclick = () => {
+      ensurePartyState();
+      s.formation.hero = s.formation.hero === 'front' ? 'back' : 'front';
+      for (const a of ALLIES) {
+        s.formation[a.id] = s.formation[a.id] === 'front' ? 'back' : 'front';
+      }
+      emitPartyChange();
+      renderPartyModal();
+      save();
+      showToast('앞↔뒤 진형을 교대했습니다!');
+    };
+  }
+
   function openModal(id) {
     const el = $(id);
     if (!el) return;
     if (id === 'stageModal') renderStageModal();
     if (id === 'questModal') renderQuestModal();
+    if (id === 'partyModal') renderPartyModal();
     el.classList.remove('hidden');
     document.body.classList.add('modal-open');
   }
@@ -1345,6 +2160,7 @@
   if ($('openPetModal')) $('openPetModal').onclick = () => openModal('petModal');
   if ($('openSkillModal')) $('openSkillModal').onclick = () => openModal('skillModal');
   if ($('openSkinModal')) $('openSkinModal').onclick = () => openModal('skinModal');
+  if ($('openPartyModal')) $('openPartyModal').onclick = () => openModal('partyModal');
   if ($('openStageModal')) $('openStageModal').onclick = () => openModal('stageModal');
   if ($('openQuestModal')) $('openQuestModal').onclick = () => openModal('questModal');
 
@@ -1447,7 +2263,8 @@
   if ($('summon10')) { const prev = $('summon10').onclick; $('summon10').onclick = () => { if (s.gem >= 100) ensureQuestState().summons += 10; if (prev) prev(); }; }
 
   if ($('gachaCloseBtn')) $('gachaCloseBtn').onclick = () => closeModal('gachaModal');
-  if ($('gachaAgainBtn')) $('gachaAgainBtn').onclick = () => {
+  if ($('gachaAgainBtn')) $('gachaAgainBtn').onclick = e => {
+    e.stopPropagation();
     const cnt = lastGachaCount === 10 ? 10 : 1;
     if (lastGachaType === 'pet') summonPet(cnt);
     else if (lastGachaType === 'skill') summonSkill(cnt);
@@ -1461,7 +2278,11 @@
     { type: 2, img: 'assets/monster-boar.png', name: names[2], rarity: 'uncommon', desc: '단단한 뿔로 돌진하는 멧돼지' },
     { type: 3, img: 'assets/monster-chestnut.png', name: names[3], rarity: 'rare', desc: '따가운 가시 갑옷을 두른 정령' },
     { type: 4, img: 'assets/monster-penguin.png', name: names[4], rarity: 'epic', desc: '설산 유적을 지키는 얼음 기사' },
-    { type: 5, img: 'assets/monster-pumpkin.png', name: names[5], rarity: 'legend', desc: '달빛 아래 떠도는 호박 유령' }
+    { type: 5, img: 'assets/monster-pumpkin.png', name: names[5], rarity: 'legend', desc: '달빛 아래 떠도는 호박 유령' },
+    { type: 6, img: 'assets/monster-crystal.png', name: names[6], rarity: 'epic', desc: '빛나는 수정 조각으로 빚어진 골렘' },
+    { type: 7, img: 'assets/monster-firefox.png', name: names[7], rarity: 'rare', desc: '타오르는 꼬리를 흔드는 불꽃 여우' },
+    { type: 8, img: 'assets/monster-moth.png', name: names[8], rarity: 'epic', desc: '은은한 인분을 흩날리는 달빛 나방' },
+    { type: 9, img: 'assets/monster-angler.png', name: names[9], rarity: 'legend', desc: '심해의 빛으로 먹이를 유혹하는 등불물고기' }
   ];
   let activeCodexTab = 'monster';
 
@@ -1538,7 +2359,10 @@
   document.querySelectorAll('.modal-close').forEach(btn => btn.onclick = () => closeModal(btn.dataset.close));
   // ===== 뽑기 연출 클릭 스킵 =====
   if ($('gachaStage')) {
-    $('gachaStage').addEventListener('click', () => { if (gachaRevealFn) skipGachaReveal(); });
+    $('gachaStage').addEventListener('click', e => {
+      if (e.target && e.target.closest('button')) return;
+      if (gachaRevealFn) skipGachaReveal();
+    });
   }
   document.querySelectorAll('.modal-backdrop').forEach(b => b.onclick = e => {
     if (b.id === 'gachaModal' && gachaRevealFn) { skipGachaReveal(); return; }
@@ -1632,6 +2456,7 @@
           if (cur.claimed[id] || cur.bestDmg < tier.need) return;
           cur.claimed[id] = true;
           s.gem += tier.gem;
+          if (window.SFX) window.SFX.reward();
           showToast(`🏆 ${tier.name} 보상 💎 ${tier.gem} 획득!`);
           save();
           renderGuardianTierBar();
@@ -1647,6 +2472,7 @@
     scTotalDmg += dmg;
     const sc = ensureScarecrowState();
     if (scTotalDmg > sc.bestDmg) sc.bestDmg = scTotalDmg;
+    if (scTotalDmg > (Number(s.guardianBestAllTime) || 0)) s.guardianBestAllTime = scTotalDmg;
     renderGuardianHudStats();
     renderGuardianTierBar();
   }
@@ -1662,8 +2488,69 @@
       save();
       renderGuardianTierBar();
       renderGuardianHudStats();
+      const sc = ensureScarecrowState();
+      if (window.GuardianRank && window.GuardianRank.isSignedIn()) {
+        window.GuardianRank.submitScore(sc.weekKey, sc.bestDmg, s.equippedSkin || 'default', s.maxStage || 1);
+      }
     }
   }
+
+  async function renderRankModal() {
+    const sc = ensureScarecrowState();
+    const listEl = $('rankList');
+    const weekEl = $('rankWeekInfo');
+    const myEl = $('rankMyScore');
+    const noteEl = $('rankAuthNote');
+    if (weekEl) weekEl.textContent = `${sc.weekKey} 주차 · 매주 월요일 00:00 초기화`;
+    if (myEl) myEl.textContent = sc.bestDmg.toLocaleString();
+    const signedIn = Boolean(window.GuardianRank && window.GuardianRank.isSignedIn());
+    if (noteEl) {
+      noteEl.textContent = signedIn
+        ? '내 이번 주 최고 기록이 랭킹에 자동 반영됩니다.'
+        : 'Google 로그인 시 내 최고 기록이 랭킹에 등록됩니다.';
+    }
+    if (!listEl) return;
+    if (!window.GuardianRank) {
+      listEl.innerHTML = '<div class="rank-empty">랭킹 모듈을 불러오지 못했습니다. (localhost 또는 배포 환경에서 실행해주세요)</div>';
+      return;
+    }
+    listEl.innerHTML = '<div class="rank-empty">랭킹 불러오는 중...</div>';
+    try {
+      if (signedIn && sc.bestDmg > 0) {
+        await window.GuardianRank.submitScore(sc.weekKey, sc.bestDmg, s.equippedSkin || 'default', s.maxStage || 1);
+      }
+      const rows = await window.GuardianRank.fetchTop20(sc.weekKey);
+      const myUid = window.GuardianRank.getMyUid();
+      if (!rows.length) {
+        listEl.innerHTML = '<div class="rank-empty">아직 이번 주 등록된 기록이 없습니다.<br/>첫 번째 랭커가 되어보세요!</div>';
+        return;
+      }
+      listEl.innerHTML = rows.map((r, i) => {
+        const rank = i + 1;
+        const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `${rank}`;
+        const cls = [
+          'rank-row',
+          rank <= 3 ? `top${rank}` : '',
+          myUid && r.uid === myUid ? 'me' : ''
+        ].filter(Boolean).join(' ');
+        const safeName = String(r.name || '익명 용사').replace(/[<>&"']/g, ch => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[ch]));
+        const avatar = r.photoURL || `assets/hero-${r.skinId || 'default'}.png`;
+        const dmgText = Math.floor(Number(r.bestDmg) || 0).toLocaleString();
+        const stText = Math.max(1, Math.floor(Number(r.stage) || 1));
+        return `<div class="${cls}">
+          <span class="rank-medal">${medal}</span>
+          <img class="rank-avatar" src="${avatar}" alt="" onerror="this.src='assets/hero-default.png'" />
+          <div class="rank-info"><b>${safeName}${myUid && r.uid === myUid ? ' (나)' : ''}</b><small>최고 ${stText}R</small></div>
+          <span class="rank-score">${dmgText}</span>
+        </div>`;
+      }).join('');
+    } catch (err) {
+      listEl.innerHTML = '<div class="rank-empty">랭킹을 불러오지 못했습니다.<br/>Firestore 보안 규칙(firestore.rules) 게시 상태를 확인해주세요.</div>';
+    }
+  }
+
+  if ($('openRankModal')) $('openRankModal').onclick = () => { openModal('rankModal'); renderRankModal(); };
+  if ($('rankRefreshBtn')) $('rankRefreshBtn').onclick = () => renderRankModal();
 
   function startGuardianTimer() {
     stopGuardianTimer(false);
@@ -1685,8 +2572,12 @@
 
   function enterGuardianMode() {
     if (guardianMode) return;
-    savedStageEnemies = s.enemies;
-    savedStageDead = s.dead;
+    clearTimeout(spawnTimer);
+    spawnTimer = null;
+    savedStageEnemies = Array.isArray(s.enemies)
+      ? s.enemies.filter(e => e && !e.isGuardian).map(e => ({ ...e }))
+      : null;
+    savedStageDead = Boolean(s.dead);
     savedFocusedUid = focusedUid;
     guardianMode = true;
     s.dead = false;
@@ -1717,6 +2608,8 @@
 
   function exitGuardianMode() {
     if (!guardianMode) return;
+    clearTimeout(spawnTimer);
+    spawnTimer = null;
     stopGuardianTimer(false);
     guardianMode = false;
     document.body.classList.remove('guardian-mode');
@@ -1725,17 +2618,25 @@
     if ($('openScarecrowModal')) $('openScarecrowModal').innerHTML = '🏛️ 고대 수호신 <span class="quest-badge hidden" id="scarecrowNotifBadge">0</span>';
     if ($('questCardTitle')) $('questCardTitle').innerHTML = '👑 라운드 진행 <small id="killsText"></small>';
 
-    if (Array.isArray(savedStageEnemies) && savedStageEnemies.length) {
-      s.enemies = savedStageEnemies;
-    } else {
-      s.enemies = buildWave(s.stage, s.bossActive);
-    }
-    s.dead = Boolean(savedStageDead);
-    focusedUid = savedFocusedUid;
+    const restored = Array.isArray(savedStageEnemies)
+      ? savedStageEnemies.filter(e => e && !e.isGuardian)
+      : [];
+    const hasAlive = restored.some(e => !e.dead && Number(e.hp) > 0);
     savedStageEnemies = null;
-    updateScarecrowBadge();
-    syncBattleCanvas(true);
-    render();
+
+    if (hasAlive && !savedStageDead) {
+      s.enemies = restored;
+      s.dead = false;
+      focusedUid = savedFocusedUid;
+      emitThemeChange();
+      updateScarecrowBadge();
+      syncBattleCanvas(true);
+      render();
+    } else {
+      // 이전 웨이브가 이미 끝난 상태거나 비어 있었으면 즉시 새 웨이브 소환
+      spawn(false, s.bossActive);
+      updateScarecrowBadge();
+    }
     showToast('사냥터로 돌아왔습니다.');
   }
 
@@ -1759,10 +2660,19 @@
 
   // ===== 오프라인 방치 보상 (최대 8시간) =====
   function calcEstimatedDps() {
+    ensurePartyState();
     const st = effStats();
     const critFactor = 1 + (st.crit / 100) * 0.85;
-    const attacksPerSec = 1000 / 650;
-    return Math.max(1, Math.round(st.atk * critFactor * attacksPerSec));
+    const heroDps = st.atk * critFactor * (1000 / 650);
+    let allyDps = 0;
+    for (const id of s.deployedAllies) {
+      const a = ALLY_MAP[id];
+      if (!a) continue;
+      const lv = s.ownedAllies[id] || 1;
+      const posMult = s.formation[id] === 'front' ? 1.10 : 1.0;
+      allyDps += st.atk * (a.atkRatio + (lv - 1) * a.atkStep) * posMult * critFactor * (1 / a.interval);
+    }
+    return Math.max(1, Math.round(heroDps + allyDps));
   }
 
   function formatOfflineDuration(ms) {
@@ -1787,7 +2697,7 @@
     const st = effStats();
     const baseWaveGold = Math.round((34 + s.stage * 9) * st.goldMult);
     const perMonsterGold = Math.max(1, baseWaveGold / (s.stage <= 1 ? 2 : 3));
-    const gold = Math.max(1, Math.round(kills * perMonsterGold * 0.7)); // 오프라인 효율 70%
+    const gold = Math.max(1, Math.round(kills * perMonsterGold * 0.4)); // 오프라인 효율 40%
     pendingOfflineGold = gold;
 
     const durText = formatOfflineDuration(cappedMs);
@@ -1803,6 +2713,7 @@
     $('offlineClaimBtn').onclick = () => {
       if (pendingOfflineGold > 0) {
         s.gold += pendingOfflineGold;
+        if (window.SFX) window.SFX.reward();
         showToast(`오프라인 보상 💰 ${pendingOfflineGold.toLocaleString()} 획득!`);
         pendingOfflineGold = 0;
         save();

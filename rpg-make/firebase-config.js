@@ -1,2 +1,10 @@
-// Firebase Console > 프로젝트 설정 > 내 앱에서 받은 웹 설정을 아래에 입력하세요.
-export const firebaseConfig={apiKey:'YOUR_API_KEY',authDomain:'YOUR_PROJECT.firebaseapp.com',projectId:'YOUR_PROJECT_ID',storageBucket:'YOUR_PROJECT.firebasestorage.app',messagingSenderId:'YOUR_MESSAGING_SENDER_ID',appId:'YOUR_APP_ID'};
+// Reused from the existing Firebase project used by the other apps in this workspace.
+export const firebaseConfig = {
+  apiKey: "AIzaSyD712QGC5Ol5E0rGsqvo4rCOVymxiY1wZo",
+  authDomain: "rrrwiki-34d77.firebaseapp.com",
+  projectId: "rrrwiki-34d77",
+  storageBucket: "rrrwiki-34d77.firebasestorage.app",
+  messagingSenderId: "694359026181",
+  appId: "1:694359026181:web:1fb05ad9979df3e1b84a6c",
+  databaseURL: "https://rrrwiki-34d77-default-rtdb.firebaseio.com"
+};

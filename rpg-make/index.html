@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>새싹 용사 키우기</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='50' font-size='48'%3E%F0%9F%8C%B1%3C/text%3E%3C/svg%3E" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet" />
@@ -17,13 +18,9 @@
           <div class="resources">
             <span>🪙 <b id="gold">0</b></span>
             <span>💎 <b id="gem">30</b></span>
+            <button type="button" class="sfx-toggle-btn settings-open-btn" id="openSettingsModal" title="환경설정" aria-label="환경설정">⚙️</button>
           </div>
           <b id="stageName">1-1. 반짝이는 초원</b>
-        </div>
-        <div class="player-hud">
-          <span id="heroTitle">견습 마법사</span>
-          <div class="bar player"><i id="playerHp"></i></div>
-          <b id="playerHpText">120 / 120</b>
         </div>
         <div class="enemy-hud">
           <span>슬라임</span>
@@ -36,6 +33,7 @@
             <button type="button" class="skill-slot empty" data-slot="1" id="skillSlot1" title="스킬 슬롯 2"></button>
             <button type="button" class="skill-slot empty" data-slot="2" id="skillSlot2" title="스킬 슬롯 3"></button>
             <button type="button" class="auto-skill-btn on" id="autoSkillBtn">자동: ON</button>
+            <button type="button" class="speed-toggle-btn" id="speed2xBtn" title="전투 배속">⏩ 1배속</button>
           </div>
         </div>
         <div class="skill-pop" id="skillPop"></div>
@@ -58,7 +56,10 @@
             <span class="g-pill">DPS <b id="gDps">0</b></span>
             <span class="g-pill best">최고 <b id="gBestDmg">0</b></span>
           </div>
-          <button type="button" class="guardian-retry-btn" id="guardianRetryBtn">⚔️ 다시 도전</button>
+          <div class="guardian-actions">
+            <button type="button" class="guardian-rank-btn" id="openRankModal">🏆 랭킹</button>
+            <button type="button" class="guardian-retry-btn" id="guardianRetryBtn">⚔️ 다시 도전</button>
+          </div>
         </div>
       </div>
 
@@ -97,7 +98,11 @@
         </button>
         <button type="button" class="menu-btn skin" id="openSkinModal">
           <span class="menu-ico">👗</span>
-          <span class="menu-text"><b>스킨 옷장</b><small id="skinMenuBadge">보유 1 / 11</small></span>
+          <span class="menu-text"><b>스킨 옷장</b><small id="skinMenuBadge">보유 1 / 12</small></span>
+        </button>
+        <button type="button" class="menu-btn party" id="openPartyModal">
+          <span class="menu-ico">🛡️</span>
+          <span class="menu-text"><b>동료 · 진형</b><small id="partyMenuBadge">루나 · 전열</small></span>
         </button>
       </section>
 
@@ -402,7 +407,7 @@
             <div><small>기준 DPS</small><b id="offlineDps">0</b></div>
           </div>
           <div class="offline-reward-box">
-            <span>획득 골드 (최대 8시간 · 효율 70%)</span>
+            <span>획득 골드 (최대 8시간 · 효율 40%)</span>
             <b id="offlineGold">🪙 +0</b>
           </div>
           <button type="button" class="offline-claim-btn" id="offlineClaimBtn">보상 받기</button>
@@ -430,8 +435,102 @@
       </div>
     </div>
 
+    <!-- 환경설정 모달 -->
+    <div class="modal-backdrop hidden" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+      <div class="modal-card settings-card">
+        <div class="modal-header">
+          <div>
+            <h2 id="settingsModalTitle">⚙️ 환경설정</h2>
+            <small>효과음 음량과 사운드 옵션을 조정할 수 있어요.</small>
+          </div>
+          <button type="button" class="modal-close" data-close="settingsModal" aria-label="닫기">✕</button>
+        </div>
+        <div class="modal-body settings-body">
+          <div class="setting-row">
+            <div>
+              <b>효과음</b>
+              <small>타격 · 스킬 · 뽑기 · 보상 사운드</small>
+            </div>
+            <button type="button" class="setting-mute-btn" id="sfxMuteToggle">🔊 효과음 ON</button>
+          </div>
+          <div class="setting-row column">
+            <div class="setting-slider-head">
+              <b>효과음 음량</b>
+              <span id="sfxVolumeText">70%</span>
+            </div>
+            <input type="range" id="sfxVolumeRange" class="setting-slider" min="0" max="100" step="1" value="70" aria-label="효과음 음량" />
+          </div>
+          <button type="button" class="setting-test-btn" id="sfxTestBtn">✨ 테스트 사운드 재생</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 동료 · 진형 배치 모달 -->
+    <div class="modal-backdrop hidden" id="partyModal" role="dialog" aria-modal="true" aria-labelledby="partyModalTitle">
+      <div class="modal-card party-card">
+        <div class="modal-header">
+          <div>
+            <h2 id="partyModalTitle">🛡️ 동료 · 진형 배치</h2>
+            <small>내 캐릭터와 동료의 앞(전열)·뒤(후열) 위치를 자유롭게 바꿀 수 있어요.</small>
+          </div>
+          <button type="button" class="modal-close" data-close="partyModal" aria-label="닫기">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="formation-head">
+            <span id="formationHint">유닛을 클릭하거나 끌어다 원하는 타일에 배치하세요</span>
+            <button type="button" class="formation-swap-btn" id="swapFormationBtn">🔄 앞 ↔ 뒤 교대</button>
+          </div>
+          <div class="tile-map-wrap">
+            <div class="tile-map-header">
+              <span>후열 (치명 +5% · 안전)</span>
+              <span>전열 (공 +10% · 방 +20%)</span>
+              <span class="enemy-side-label">적 진영</span>
+            </div>
+            <div class="tile-map-body">
+              <div class="tile-grid" id="formationTileGrid" aria-label="2x3 진형 타일 미니맵"></div>
+              <div class="tile-enemy-zone" aria-hidden="true">
+                <span class="tile-enemy-arrow">➜</span>
+                <span class="tile-enemy-ico">⚔️</span>
+                <small>몬스터</small>
+              </div>
+            </div>
+          </div>
+          <h3 class="modal-subtitle ally-list-title">보유 동료 <small id="allyCountText">1 / 1</small></h3>
+          <div class="ally-roster" id="allyRoster"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 주간 고대 수호신 TOP 20 랭킹보드 모달 -->
+    <div class="modal-backdrop hidden" id="rankModal" role="dialog" aria-modal="true" aria-labelledby="rankModalTitle">
+      <div class="modal-card rank-card">
+        <div class="modal-header">
+          <div>
+            <h2 id="rankModalTitle">🏆 주간 고대 수호신 TOP 20</h2>
+            <small id="rankWeekInfo">매주 월요일 00:00 초기화</small>
+          </div>
+          <button type="button" class="modal-close" data-close="rankModal" aria-label="닫기">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="rank-toolbar">
+            <span class="rank-note" id="rankAuthNote">Google 로그인 시 최고 기록이 자동 등록됩니다.</span>
+            <button type="button" class="rank-refresh-btn" id="rankRefreshBtn">🔄 새로고침</button>
+          </div>
+          <div class="rank-list" id="rankList">
+            <div class="rank-empty">불러오는 중...</div>
+          </div>
+          <div class="rank-my-bar">
+            <span>내 이번 주 최고 기록</span>
+            <b id="rankMyScore">0</b>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <script src="balance-migration.js"></script>
+    <script src="sfx.js"></script>
     <script src="game.js"></script>
     <script src="battle.js"></script>
+    <script type="module" src="auth.js"></script>
   </body>
 </html>

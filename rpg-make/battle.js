@@ -17,7 +17,7 @@
     guardian: loadImg('assets/bg-guardian.jpg')
   };
 
-  const SKIN_IDS = ['default', 'sprout', 'strawberry', 'ocean', 'clover', 'starlight', 'fox', 'knight', 'witch', 'sun', 'cat'];
+  const SKIN_IDS = ['default', 'sprout', 'strawberry', 'ocean', 'clover', 'starlight', 'fox', 'knight', 'witch', 'sun', 'cat', 'angel'];
   function loadOptionalImg(src) {
     const img = new Image();
     img.dataset.ok = '0';
@@ -60,7 +60,11 @@
     loadImg('assets/monster-boar.png'),
     loadImg('assets/monster-chestnut.png'),
     loadImg('assets/monster-penguin.png'),
-    loadImg('assets/monster-pumpkin.png')
+    loadImg('assets/monster-pumpkin.png'),
+    loadImg('assets/monster-crystal.png'),
+    loadImg('assets/monster-firefox.png'),
+    loadImg('assets/monster-moth.png'),
+    loadImg('assets/monster-angler.png')
   ];
   const guardianImg = loadImg('assets/boss-guardian.png');
 
@@ -85,6 +89,55 @@
   let themeId = window.RPG_THEME_ID || 'meadow';
   let skin = window.RPG_EQUIPPED_SKIN || { id: 'default' };
   let pet = window.RPG_EQUIPPED_PET || null;
+
+  const ALLY_IDS = ['luna', 'aria', 'kain'];
+  const allyImgs = Object.fromEntries(ALLY_IDS.map(id => [id, loadImg(`assets/ally-${id}.png`)]));
+  const allyAttackImgs = Object.fromEntries(ALLY_IDS.map(id => [id, loadOptionalImg(`assets/ally-${id}-attack.png`)]));
+  const allyHitImgs = Object.fromEntries(ALLY_IDS.map(id => [id, loadOptionalImg(`assets/ally-${id}-hit.png`)]));
+  function getAllySprite(id, pose) {
+    const base = allyImgs[id];
+    if (pose === 'attack') {
+      const a = allyAttackImgs[id];
+      if (a && a.dataset.ok === '1' && a.naturalWidth > 0) return a;
+    } else if (pose === 'hit') {
+      const h = allyHitImgs[id];
+      if (h && h.dataset.ok === '1' && h.naturalWidth > 0) return h;
+    }
+    return base;
+  }
+
+  let partyState = window.RPG_PARTY || {
+    heroPos: 'back',
+    heroRow: 1,
+    allies: [{ id: 'luna', pos: 'front', row: 1 }]
+  };
+  const allyAnimMap = new Map();
+  function ensureAllyAnim(id) {
+    let st = allyAnimMap.get(id);
+    if (!st) {
+      st = { wx: -0.22, wz: 0.50, lunge: 0, lungeDur: 0.28, hurt: 0, hurtDur: 0.24, recoil: 0 };
+      allyAnimMap.set(id, st);
+    }
+    return st;
+  }
+  const TILE_ROW_WZ = [0.22, 0.50, 0.78];
+  const TILE_ROW_WX_SLANT = [-0.14, 0.00, 0.14]; // \\ 사선 배치로 겹침 최소화
+  function getTileSlot(pos, row) {
+    const isFront = pos === 'front';
+    const r = Math.max(0, Math.min(2, Number.isInteger(row) ? row : 1));
+    return {
+      wx: (isFront ? -0.22 : -0.60) + TILE_ROW_WX_SLANT[r],
+      wz: TILE_ROW_WZ[r]
+    };
+  }
+  function getHeroTargetSlot() {
+    const hPos = partyState.heroPos === 'front' ? 'front' : 'back';
+    return getTileSlot(hPos, partyState.heroRow ?? 1);
+  }
+  function getAllyTargetSlot(ally) {
+    const aPos = ally.pos === 'front' ? 'front' : 'back';
+    return getTileSlot(aPos, ally.row ?? 1);
+  }
 
   const heroState = {
     wx: -0.58,
@@ -156,15 +209,16 @@
     for (let i = 0; i < count; i++) {
       const a = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
       const spd = speed * (0.45 + Math.random() * 0.75) * scale;
+      const life = kind === 'flare' ? (0.22 + Math.random() * 0.16) : (0.30 + Math.random() * 0.24);
       addParticle({
         kind,
         x: sx,
         y: sy,
         vx: Math.cos(a) * spd,
         vy: Math.sin(a) * spd - 24 * scale,
-        gravity: kind === 'star' ? 20 : kind === 'smoke' ? -30 : 140,
-        life: 0.34 + Math.random() * 0.28,
-        maxLife: 0.62,
+        gravity: kind === 'star' ? 20 : kind === 'smoke' ? -30 : kind === 'flare' ? 0 : 140,
+        life,
+        maxLife: life,
         r: (kind === 'star' ? 6 : 3.5 + Math.random() * 3.5) * scale,
         color,
         glow: kind !== 'smoke'
@@ -204,7 +258,7 @@
           dead: u.dead,
           isBoss: Boolean(u.isBoss),
           isGuardian: Boolean(u.isGuardian),
-          type: u.isGuardian ? 6 : u.type % monsterImgs.length,
+          type: u.isGuardian ? -1 : u.type % monsterImgs.length,
           name: u.name,
           targetWx: slot.wx,
           targetWz: slot.wz
@@ -212,7 +266,7 @@
       }
       return {
         uid: u.uid,
-        type: u.isGuardian ? 6 : u.type % monsterImgs.length,
+        type: u.isGuardian ? -1 : u.type % monsterImgs.length,
         name: u.name,
         isBoss: Boolean(u.isBoss),
         isGuardian: Boolean(u.isGuardian),
@@ -237,6 +291,10 @@
 
   function spawnFloater(wx, wz, wy, text, color = '#fff8b5', sizePx = 22) {
     floaters.push({ wx, wz, wy, text, color, sizePx, life: 0.78, maxLife: 0.78 });
+  }
+
+  function spawnSkillBanner(wx, wz, wy, text, color = '#ffe680') {
+    floaters.push({ wx, wz, wy, text, color, sizePx: 14, life: 1.25, maxLife: 1.25, pill: true });
   }
 
   function spawnPop(text, color = '#fff8b5') {
@@ -273,7 +331,78 @@
 
   addEventListener('skinChange', ({ detail }) => { if (detail) skin = detail; });
   addEventListener('petChange', ({ detail }) => { pet = detail || null; });
+  addEventListener('partyChange', ({ detail }) => { if (detail) partyState = detail; });
   addEventListener('themeChange', ({ detail }) => { if (detail && bgImgs[detail]) themeId = detail; });
+
+  addEventListener('allyAttack', ({ detail }) => {
+    if (!detail || !detail.allyId) return;
+    const st = ensureAllyAnim(detail.allyId);
+    st.lunge = st.lungeDur;
+    const hitEnemy = enemies.find(e => e.uid === detail.uid) || enemies.find(e => !e.dead) || enemies[0];
+    if (hitEnemy) {
+      hitEnemy.hurt = hitEnemy.hurtDur;
+      hitEnemy.knock = detail.crit ? 0.08 : 0.045;
+      const ep = project(hitEnemy.wx, hitEnemy.wz, hitEnemy.isBoss ? 86 : 62);
+      if (detail.dead) {
+        hitEnemy.dead = true;
+        hitEnemy.deathTimer = 0.45;
+      }
+      slashes.push({
+        wx: hitEnemy.wx,
+        wz: hitEnemy.wz,
+        wy: hitEnemy.isBoss ? 82 : 60,
+        t: 0.25,
+        dur: 0.25,
+        crit: Boolean(detail.crit),
+        angle: 0.25 + (Math.random() - 0.5) * 0.4
+      });
+      spawnBurst(ep.sx, ep.sy, detail.crit ? '#9ef5d8' : '#d5fff0', detail.crit ? 10 : 6, ep.scale, 'spark', 150);
+      spawnFloater(
+        hitEnemy.wx + (Math.random() - 0.5) * 0.08,
+        hitEnemy.wz,
+        hitEnemy.isBoss ? 132 : 98,
+        (detail.crit ? 'CRIT! ' : '') + detail.damage,
+        detail.crit ? '#6bf7c8' : '#c6ffea',
+        detail.crit ? 22 : 18
+      );
+    }
+  });
+
+  addEventListener('allySkill', ({ detail }) => {
+    if (!detail || !detail.allyId) return;
+    const st = ensureAllyAnim(detail.allyId);
+    st.lunge = st.lungeDur;
+    const ap = project(st.wx, st.wz, 62);
+    spawnImpactRing(ap.sx, ap.sy, '#59f2c8', 84 * ap.scale, 6);
+    spawnBurst(ap.sx, ap.sy, '#ffe47a', 12, ap.scale, 'star', 160);
+    if (detail.skillName) {
+      spawnSkillBanner(st.wx, st.wz, 180, detail.skillName, '#66f7d2');
+    }
+    if (detail.heal > 0) {
+      spawnFloater(st.wx, st.wz, 128, `+${detail.heal} HP`, '#7dffb2', 20);
+    }
+    const hitEnemy = enemies.find(e => e.uid === detail.uid) || enemies.find(e => !e.dead) || enemies[0];
+    if (hitEnemy) {
+      hitEnemy.hurt = hitEnemy.hurtDur;
+      hitEnemy.knock = 0.095;
+      const ep = project(hitEnemy.wx, hitEnemy.wz, hitEnemy.isBoss ? 86 : 62);
+      if (detail.dead) {
+        hitEnemy.dead = true;
+        hitEnemy.deathTimer = 0.45;
+      }
+      spawnImpactRing(ep.sx, ep.sy, '#66f7d2', 88 * ep.scale, 7);
+      spawnBurst(ep.sx, ep.sy, '#ffe678', 14, ep.scale, 'star', 185);
+      shake = Math.max(shake, 0.14);
+      spawnFloater(
+        hitEnemy.wx,
+        hitEnemy.wz,
+        hitEnemy.isBoss ? 156 : 120,
+        `🛡️ ${detail.damage}`,
+        '#7efce0',
+        25
+      );
+    }
+  });
 
   addEventListener('waveSync', ({ detail }) => {
     if (!detail) return;
@@ -335,14 +464,16 @@
   addEventListener('enemyAttack', ({ detail }) => {
     const en = enemies.find(e => e.uid === detail.uid);
     if (en) en.lunge = en.lungeDur;
-    heroState.hurt = heroState.hurtDur;
-    heroState.recoil = detail.isBoss ? 0.075 : 0.045;
+    const isAllyHit = detail.target === 'ally' && detail.allyId;
+    const targetState = isAllyHit ? ensureAllyAnim(detail.allyId) : heroState;
+    targetState.hurt = targetState.hurtDur;
+    targetState.recoil = detail.isBoss ? 0.075 : 0.045;
     if (detail.isBoss) shake = Math.max(shake, 0.18);
 
-    const hp = project(heroState.wx, heroState.wz, 68);
+    const tp = project(targetState.wx, targetState.wz, 68);
     slashes.push({
-      wx: heroState.wx,
-      wz: heroState.wz,
+      wx: targetState.wx,
+      wz: targetState.wz,
       wy: 66,
       t: 0.22,
       dur: 0.22,
@@ -350,25 +481,108 @@
       enemyHit: true,
       angle: 0.55 + (Math.random() - 0.5) * 0.35
     });
-    spawnBurst(hp.sx, hp.sy, detail.isBoss ? '#ff7c98' : '#ffb8c6', detail.isBoss ? 9 : 5, hp.scale, 'spark', 120);
+    spawnBurst(tp.sx, tp.sy, isAllyHit ? '#8be8dc' : (detail.isBoss ? '#ff7c98' : '#ffb8c6'), detail.isBoss ? 9 : 5, tp.scale, 'spark', 120);
 
     const offsetX = (Math.random() - 0.5) * 0.12;
     spawnFloater(
-      heroState.wx + offsetX,
-      heroState.wz,
+      targetState.wx + offsetX,
+      targetState.wz,
       128 + Math.random() * 24,
-      `-${detail.damage}`,
-      detail.isBoss ? '#ff7c98' : '#ffb8c6',
+      isAllyHit ? `🛡️ -${detail.damage}` : `-${detail.damage}`,
+      isAllyHit ? '#8be8dc' : (detail.isBoss ? '#ff7c98' : '#ffb8c6'),
       detail.isBoss ? 25 : 19
     );
   });
 
+  // 보스 고유 스킬 연출 (충격파 링 + 테마 파티클 + 화면 흔들림 + 개별 데미지 플로터)
+  addEventListener('bossSkill', ({ detail }) => {
+    const en = enemies.find(e => e.uid === detail.uid);
+    const col = detail.color || '#ff7c98';
+    const Wc = c.clientWidth || 720, Hc = c.clientHeight || 400;
+    shake = Math.max(shake, detail.targetMode === 'all' ? 0.34 : 0.26);
+
+    if (en) {
+      en.lunge = en.lungeDur;
+      const ep = project(en.wx, en.wz, 0, Wc, Hc);
+      addParticle({
+        kind: 'ring',
+        x: ep.sx,
+        y: ep.groundY,
+        vx: 0,
+        vy: 0,
+        gravity: 0,
+        drag: 1,
+        life: 0.48,
+        maxLife: 0.48,
+        r: 20 * ep.scale,
+        rEnd: 120 * ep.scale,
+        lineWidth: 5,
+        color: col,
+        glow: true
+      });
+      spawnBurst(ep.sx, ep.sy - 48 * ep.scale, col, 14, ep.scale, 'star', 160);
+      if (detail.name) {
+        spawnSkillBanner(en.wx, en.wz, en.isBoss ? 198 : 150, `${detail.icon || '💥'} ${detail.name}`, col);
+      }
+    }
+
+    const hitList = Array.isArray(detail.hits) ? detail.hits : [];
+    for (const h of hitList) {
+      const isAllyHit = h.target === 'ally' && h.allyId;
+      const targetState = isAllyHit ? ensureAllyAnim(h.allyId) : heroState;
+      targetState.hurt = targetState.hurtDur;
+      targetState.recoil = 0.085;
+
+      const tp = project(targetState.wx, targetState.wz, 68, Wc, Hc);
+      addParticle({
+        kind: 'ring',
+        x: tp.sx,
+        y: tp.groundY,
+        vx: 0,
+        vy: 0,
+        gravity: 0,
+        drag: 1,
+        life: 0.38,
+        maxLife: 0.38,
+        r: 16 * tp.scale,
+        rEnd: 78 * tp.scale,
+        lineWidth: 3.5,
+        color: col,
+        glow: true
+      });
+      spawnBurst(tp.sx, tp.sy, col, 12, tp.scale, 'spark', 150);
+      slashes.push({
+        wx: targetState.wx,
+        wz: targetState.wz,
+        wy: 68,
+        t: 0.28,
+        dur: 0.28,
+        crit: true,
+        enemyHit: true,
+        angle: 0.45 + (Math.random() - 0.5) * 0.6
+      });
+
+      const offsetX = (Math.random() - 0.5) * 0.14;
+      spawnFloater(
+        targetState.wx + offsetX,
+        targetState.wz,
+        142 + Math.random() * 22,
+        `${detail.icon || '💥'} -${h.damage}`,
+        col,
+        28
+      );
+    }
+  });
+
   addEventListener('skillCast', ({ detail }) => {
-    const { id, color, heal, hits } = detail;
+    const { id, name, icon, color, heal, hits } = detail;
     const hitList = Array.isArray(hits) ? hits : [];
     const leadTarget = (hitList.length && enemies.find(e => e.uid === hitList[0].uid)) || enemies.find(e => !e.dead) || { wx: 0.30, wz: 0.52 };
     heroState.cast = heroState.castDur;
     heroState.castColor = color || '#b7a6ff';
+    if (name) {
+      spawnSkillBanner(heroState.wx, heroState.wz, 188, `${icon ? icon + ' ' : ''}${name}`, heroState.castColor);
+    }
     {
       const Wc = c.clientWidth || 720, Hc = c.clientHeight || 400;
       const hp = project(heroState.wx, heroState.wz, 0, Wc, Hc);
@@ -429,6 +643,14 @@
       shake = 0.42;
       flashAlpha = 0.22;
       flashColor = '#dfd0ff';
+    } else if (id === 'void') {
+      shake = 0.30;
+      flashAlpha = 0.18;
+      flashColor = '#d2b4ff';
+    } else if (id === 'frost') {
+      shake = 0.28;
+      flashAlpha = 0.18;
+      flashColor = '#c8f6ff';
     } else if (id === 'thunder') {
       shake = 0.26;
       flashAlpha = 0.20;
@@ -450,22 +672,43 @@
       spawnFloater(en.wx, en.wz, en.isBoss ? 156 : 118, (h.crit ? 'CRIT! ' : '') + h.damage, color, h.crit ? 26 : 22);
       const p = project(en.wx, en.wz, en.isBoss ? 82 : 66);
       if (id === 'fireball') {
-        spawnBurst(p.sx, p.sy, '#ff9838', 12, p.scale, 'spark', 190);
+        spawnBurst(p.sx, p.sy, '#ff9838', 14, p.scale, 'spark', 200);
+        spawnBurst(p.sx, p.sy, '#ffe28a', 6, p.scale, 'flare', 140);
         spawnBurst(p.sx, p.sy, '#5c4b51', 5, p.scale, 'smoke', 70);
       } else if (id === 'wind') {
-        spawnBurst(p.sx, p.sy, '#72f7d0', 10, p.scale, 'spark', 210);
+        spawnBurst(p.sx, p.sy, '#72f7d0', 12, p.scale, 'spark', 220);
+        spawnBurst(p.sx, p.sy, '#e4fff6', 5, p.scale, 'flare', 160);
+      } else if (id === 'leaf') {
+        spawnBurst(p.sx, p.sy, '#5be887', 12, p.scale, 'leaf', 175);
+        spawnBurst(p.sx, p.sy, '#d8ff99', 6, p.scale, 'flare', 150);
+        spawnImpactRing(p.sx, p.groundY - 4, '#6ee892', 64 * p.scale, 4);
       } else if (id === 'ice') {
-        spawnBurst(p.sx, p.sy, '#b8f2ff', 10, p.scale, 'shard', 180);
-        spawnImpactRing(p.sx, p.groundY - 4, '#8de4ff', 68 * p.scale, 4);
+        spawnBurst(p.sx, p.sy, '#b8f2ff', 12, p.scale, 'shard', 190);
+        spawnBurst(p.sx, p.sy, '#ffffff', 5, p.scale, 'flare', 150);
+        spawnImpactRing(p.sx, p.groundY - 4, '#8de4ff', 72 * p.scale, 4.5);
       } else if (id === 'thunder') {
-        spawnBurst(p.sx, p.sy, '#fff59d', 12, p.scale, 'spark', 240);
-        spawnImpactRing(p.sx, p.groundY - 4, '#ffe066', 72 * p.scale, 5);
+        spawnBurst(p.sx, p.sy, '#fff59d', 14, p.scale, 'spark', 250);
+        spawnBurst(p.sx, p.sy, '#a8e6ff', 6, p.scale, 'flare', 180);
+        spawnImpactRing(p.sx, p.groundY - 4, '#ffe066', 78 * p.scale, 5);
+      } else if (id === 'poison') {
+        spawnBurst(p.sx, p.sy, '#82ff70', 10, p.scale, 'bubble', 130);
+        spawnBurst(p.sx, p.sy, '#42b84a', 8, p.scale, 'shard', 160);
+        spawnImpactRing(p.sx, p.groundY - 4, '#70f566', 64 * p.scale, 4);
+      } else if (id === 'void') {
+        spawnBurst(p.sx, p.sy, '#c28aff', 14, p.scale, 'flare', 210);
+        spawnBurst(p.sx, p.sy, '#6a28d9', 10, p.scale, 'shard', 180);
+        spawnImpactRing(p.sx, p.groundY - 4, '#b484f2', 88 * p.scale, 5.5);
+      } else if (id === 'frost') {
+        spawnBurst(p.sx, p.sy, '#dcf9ff', 14, p.scale, 'shard', 220);
+        spawnBurst(p.sx, p.sy, '#8ae8ff', 8, p.scale, 'flare', 180);
+        spawnImpactRing(p.sx, p.groundY - 4, '#8ae8ff', 92 * p.scale, 5.5);
       } else if (id === 'meteor') {
-        spawnBurst(p.sx, p.sy, '#ffd666', 14, p.scale, 'star', 210);
-        spawnBurst(p.sx, p.sy, '#b98cff', 10, p.scale, 'shard', 200);
-        spawnImpactRing(p.sx, p.groundY - 4, '#c9a6ff', 94 * p.scale, 6);
+        spawnBurst(p.sx, p.sy, '#ffd666', 16, p.scale, 'star', 220);
+        spawnBurst(p.sx, p.sy, '#b98cff', 12, p.scale, 'shard', 210);
+        spawnBurst(p.sx, p.sy, '#fff8cc', 6, p.scale, 'flare', 190);
+        spawnImpactRing(p.sx, p.groundY - 4, '#c9a6ff', 102 * p.scale, 6.5);
       } else {
-        spawnBurst(p.sx, p.sy, color, 11, p.scale, 'star', 165);
+        spawnBurst(p.sx, p.sy, color, 12, p.scale, 'star', 175);
       }
     }
 
@@ -539,8 +782,16 @@
       x.ellipse(p.sx, p.groundY, 34 * p.scale, 10 * p.scale, 0, 0, Math.PI * 2);
       x.fill();
     };
-    drawPad(ALLY_SLOTS[0], 'rgba(120, 210, 255, 0.18)');
-    if (pet) drawPad(ALLY_SLOTS[1], 'rgba(120, 245, 195, 0.18)');
+    const hSlot = getHeroTargetSlot();
+    drawPad(hSlot, partyState.heroPos === 'front' ? 'rgba(255, 210, 120, 0.20)' : 'rgba(120, 210, 255, 0.18)');
+    for (const a of (partyState.allies || [])) {
+      drawPad(getAllyTargetSlot(a), a.pos === 'front' ? 'rgba(110, 235, 210, 0.24)' : 'rgba(120, 210, 255, 0.18)');
+    }
+    const getPetFollowSlot = () => ({
+      wx: Math.max(-0.92, heroState.wx - 0.16),
+      wz: Math.min(0.95, heroState.wz + 0.03)
+    });
+    if (pet) drawPad(getPetFollowSlot(), 'rgba(120, 245, 195, 0.14)');
     for (const en of enemies) {
       if (en.dead) continue;
       const isTgt = en.uid === targetUid;
@@ -574,12 +825,13 @@
     }
 
     const lungeP = heroState.lunge > 0 ? 1 - heroState.lunge / heroState.lungeDur : 0;
-    const lungeOffset = heroState.lunge > 0 ? Math.sin(lungeP * Math.PI) * 0.14 : 0;
+    const heroDead = Boolean(partyState.heroDead);
+    const lungeOffset = (!heroDead && heroState.lunge > 0) ? Math.sin(lungeP * Math.PI) * 0.14 : 0;
     const recoilOffset = -heroState.recoil;
     const p = project(heroState.wx + lungeOffset + recoilOffset, heroState.wz, 0, W, H);
-    const bob = Math.sin(t * 6.2) * 3 * p.scale;
+    const bob = heroDead ? 0 : Math.sin(t * 6.2) * 3 * p.scale;
     const drawSize = 166 * p.scale;
-    const pose = heroState.hurt > 0
+    const pose = (heroDead || heroState.hurt > 0)
       ? 'hit'
       : (heroState.lunge > 0 || heroState.cast > 0)
         ? 'attack'
@@ -765,22 +1017,125 @@
       }
       x.restore();
     }
+
+    // 주인공 개별 HP 바 + 체력 수치
+    const hMax = Math.max(1, partyState.heroMaxHp || 1);
+    const hCur = Math.max(0, Math.min(hMax, Number.isFinite(partyState.heroHp) ? partyState.heroHp : hMax));
+    drawUnitHpBar(p.sx, p.groundY - drawSize * 0.94 - 12 * p.scale, hCur, hMax, p.scale, heroDead, '#5eead4');
+  }
+
+  function drawAlly(ally, W, H, t) {
+    const st = ensureAllyAnim(ally.id);
+    const isDead = Boolean(ally.dead || (Number.isFinite(ally.hp) && ally.hp <= 0));
+    const lungeP = st.lunge > 0 ? 1 - st.lunge / st.lungeDur : 0;
+    const lungeOffset = (!isDead && st.lunge > 0) ? Math.sin(lungeP * Math.PI) * 0.14 : 0;
+    const recoilOffset = -st.recoil;
+    const p = project(st.wx + lungeOffset + recoilOffset, st.wz, 0, W, H);
+    const bob = isDead ? 0 : Math.sin(t * 5.6 + 1.2) * 2.8 * p.scale;
+    const drawSize = 152 * p.scale;
+    const pose = (isDead || st.hurt > 0) ? 'hit' : st.lunge > 0 ? 'attack' : 'idle';
+    const img = getAllySprite(ally.id, pose);
+
+    let sx = 1, sy = 1, rot = 0;
+    if (isDead) {
+      rot = -0.22;
+    } else if (st.lunge > 0) {
+      const wave = Math.sin(lungeP * Math.PI);
+      sx = 1 + wave * 0.12;
+      sy = 1 - wave * 0.06;
+      rot = wave * 0.12;
+    } else if (st.hurt > 0) {
+      const hw = st.hurt / st.hurtDur;
+      sx = 1 - hw * 0.08;
+      sy = 1 + hw * 0.06;
+      rot = -hw * 0.12;
+    } else {
+      const breath = Math.sin(t * 3.1 + 0.8) * 0.016;
+      sx = 1 + breath;
+      sy = 1 - breath;
+    }
+
+    x.save();
+    if (isDead) x.globalAlpha = 0.45;
+    x.fillStyle = 'rgba(18, 26, 48, 0.30)';
+    x.beginPath(); x.ellipse(p.sx, p.groundY + 2, 36 * p.scale, 9 * p.scale, 0, 0, Math.PI * 2); x.fill();
+    x.translate(p.sx, p.groundY + 6 * p.scale + bob);
+    x.rotate(rot);
+    x.scale(sx, sy);
+    if (img && img.complete && img.naturalWidth > 0) {
+      x.drawImage(img, -drawSize / 2, -drawSize, drawSize, drawSize);
+    }
+    x.restore();
+
+    // 동료 개별 HP 바 + 체력 수치
+    if (Number.isFinite(ally.maxHp) && ally.maxHp > 0) {
+      drawUnitHpBar(p.sx, p.groundY - drawSize * 0.96 - 10 * p.scale, ally.hp ?? ally.maxHp, ally.maxHp, p.scale, isDead, '#43d9a2');
+    }
+  }
+
+  function formatHpShort(val) {
+    const n = Math.max(0, Math.ceil(val || 0));
+    if (n >= 1e9) return (n / 1e9).toFixed(1).replace(/\.0$/, '') + 'B';
+    if (n >= 1e6) return (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M';
+    if (n >= 1e4) return (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'K';
+    if (n >= 1e3) return (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'K';
+    return String(n);
+  }
+
+  function drawUnitHpBar(cx, topY, hp, maxHp, scale, isDead, fullColor = '#43d9a2') {
+    const safeMax = Math.max(1, maxHp || 1);
+    const cur = Math.max(0, Math.min(safeMax, hp || 0));
+    const pct = cur / safeMax;
+    const bw = Math.round(78 * scale);
+    const bh = Math.max(6, Math.round(8 * scale));
+    const bx = cx - bw / 2;
+    const by = topY;
+
+    x.save();
+    x.fillStyle = 'rgba(16, 22, 42, 0.72)';
+    x.beginPath();
+    if (x.roundRect) x.roundRect(bx - 1.5, by - 1.5, bw + 3, bh + 3, 5);
+    else x.rect(bx - 1.5, by - 1.5, bw + 3, bh + 3);
+    x.fill();
+
+    if (pct > 0) {
+      x.fillStyle = isDead ? '#9aa3b2' : pct > 0.5 ? fullColor : pct > 0.25 ? '#ffc44d' : '#ff6b7a';
+      x.beginPath();
+      if (x.roundRect) x.roundRect(bx, by, bw * pct, bh, 4);
+      else x.rect(bx, by, bw * pct, bh);
+      x.fill();
+    }
+
+    const label = isDead ? '기절' : `${formatHpShort(cur)} / ${formatHpShort(safeMax)}`;
+    const fontSize = Math.max(9.5, Math.round(11 * scale));
+    x.font = `bold ${fontSize}px 'Jua', 'Gowun Dodum', sans-serif`;
+    x.textAlign = 'center';
+    x.textBaseline = 'bottom';
+    x.lineWidth = 3;
+    x.strokeStyle = 'rgba(20, 14, 34, 0.85)';
+    x.strokeText(label, cx, by - 2 * scale);
+    x.fillStyle = isDead ? '#ff9ea9' : '#ffffff';
+    x.fillText(label, cx, by - 2 * scale);
+    x.restore();
   }
 
   function drawPet(W, H, t) {
     if (!pet || !petImgs[pet.id]) return;
     const img = petImgs[pet.id];
     if (!img.complete || !img.naturalWidth) return;
-    const slot = ALLY_SLOTS[1];
+    const slot = {
+      wx: Math.max(-0.92, heroState.wx - 0.16),
+      wz: Math.min(0.95, heroState.wz + 0.03)
+    };
     const p = project(slot.wx, slot.wz, 0, W, H);
-    const hover = Math.sin(t * 4.2 + 0.5) * 7 * p.scale;
-    const sizePx = 82 * p.scale;
-    const castBoost = heroState.cast > 0 ? Math.sin((1 - heroState.cast / heroState.castDur) * Math.PI) * 14 * p.scale : 0;
+    const hover = Math.sin(t * 4.0 + 0.5) * 6 * p.scale;
+    const sizePx = 74 * p.scale;
+    const castBoost = heroState.cast > 0 ? Math.sin((1 - heroState.cast / heroState.castDur) * Math.PI) * 12 * p.scale : 0;
 
     x.save();
-    x.fillStyle = 'rgba(18, 26, 48, 0.24)';
-    x.beginPath(); x.ellipse(p.sx, p.groundY + 1, 22 * p.scale, 6 * p.scale, 0, 0, Math.PI * 2); x.fill();
-    x.translate(p.sx, p.groundY - 58 * p.scale + hover - castBoost);
+    x.fillStyle = 'rgba(18, 26, 48, 0.16)';
+    x.beginPath(); x.ellipse(p.sx, p.groundY + 1, 16 * p.scale, 4.5 * p.scale, 0, 0, Math.PI * 2); x.fill();
+    x.translate(p.sx, p.groundY - 128 * p.scale + hover - castBoost);
     if (heroState.cast > 0) x.rotate(Math.sin(t * 16) * 0.1);
     x.drawImage(img, -sizePx / 2, -sizePx / 2, sizePx, sizePx);
     x.restore();
@@ -1027,29 +1382,142 @@
             x.beginPath(); x.ellipse(ep.sx, ep.groundY - 4, (24 + bp * 116) * ep.scale, (8 + bp * 34) * ep.scale, 0, 0, Math.PI * 2); x.stroke();
           }
         });
+      } else if (e.id === 'leaf') {
+        x.globalCompositeOperation = 'lighter';
+        for (const tg of e.targets) {
+          const ep = project(tg.wx, tg.wz, 56, W, H);
+          x.globalAlpha = Math.min(1, (1 - p) * 1.25);
+          if (Math.random() < 0.65) {
+            const ang = p * 10 + Math.random() * Math.PI * 2;
+            const rad = (24 + (1 - p) * 44) * ep.scale;
+            addParticle({
+              kind: 'leaf',
+              x: ep.sx + Math.cos(ang) * rad,
+              y: ep.sy + Math.sin(ang) * rad * 0.45,
+              vx: -Math.sin(ang) * 90 * ep.scale,
+              vy: -35 * ep.scale - Math.random() * 40,
+              gravity: -12,
+              drag: 0.96,
+              life: 0.45,
+              maxLife: 0.45,
+              r: (6 + Math.random() * 3.5) * ep.scale,
+              color: Math.random() > 0.35 ? '#5be887' : '#d8ff99',
+              glow: true
+            });
+          }
+          for (let k = 0; k < 3; k++) {
+            const a0 = p * 8 + (k * Math.PI * 2) / 3;
+            x.strokeStyle = k === 0 ? '#d8ffaa' : '#4ce080';
+            x.lineWidth = (5.5 - k) * (1 - p * 0.35) * ep.scale;
+            x.lineCap = 'round';
+            x.beginPath();
+            x.ellipse(ep.sx, ep.sy + (k - 1) * 12 * ep.scale, (36 + p * 34) * ep.scale, (12 + p * 10) * ep.scale, 0, a0, a0 + 2.2);
+            x.stroke();
+          }
+        }
+      } else if (e.id === 'void') {
+        x.globalCompositeOperation = 'lighter';
+        for (const tg of e.targets) {
+          const ep = project(tg.wx, tg.wz, 54, W, H);
+          const env = Math.sin(Math.min(1, p) * Math.PI);
+          x.globalAlpha = Math.max(0, env);
+          const core = x.createRadialGradient(ep.sx, ep.sy, 4, ep.sx, ep.sy, (28 + p * 74) * ep.scale);
+          core.addColorStop(0, '#1e0836');
+          core.addColorStop(0.28, '#7b2ff7');
+          core.addColorStop(0.65, 'rgba(180, 110, 255, 0.55)');
+          core.addColorStop(1, 'rgba(120, 40, 220, 0)');
+          x.fillStyle = core;
+          x.beginPath(); x.arc(ep.sx, ep.sy, (28 + p * 74) * ep.scale, 0, Math.PI * 2); x.fill();
+          for (let k = 0; k < 3; k++) {
+            const spin = p * (6 + k * 2.5) + k * 1.1;
+            x.save();
+            x.translate(ep.sx, ep.sy);
+            x.rotate(spin * (k % 2 === 0 ? 1 : -1));
+            x.strokeStyle = k === 0 ? '#f3dcff' : '#b484f2';
+            x.lineWidth = (4.5 - k * 0.8) * ep.scale;
+            x.beginPath();
+            x.ellipse(0, 0, (44 + k * 16 - p * 12) * ep.scale, (15 + k * 5) * ep.scale, 0, 0, Math.PI * 1.65);
+            x.stroke();
+            x.restore();
+          }
+          if (Math.random() < 0.7) {
+            const a = Math.random() * Math.PI * 2;
+            const d = (65 + Math.random() * 45) * ep.scale;
+            addParticle({
+              kind: 'flare',
+              x: ep.sx + Math.cos(a) * d,
+              y: ep.sy + Math.sin(a) * d * 0.65,
+              vx: -Math.cos(a) * d * 2.2,
+              vy: -Math.sin(a) * d * 1.4,
+              gravity: 0,
+              drag: 0.94,
+              life: 0.28,
+              maxLife: 0.28,
+              r: (5 + Math.random() * 4) * ep.scale,
+              color: Math.random() > 0.4 ? '#d8a6ff' : '#fff',
+              glow: true
+            });
+          }
+        }
       } else if (e.id === 'blessing') {
         const gp = project(e.hx, e.hz, 0, W, H);
         x.globalCompositeOperation = 'lighter';
         x.globalAlpha = 1 - p;
         const beam = x.createLinearGradient(0, 0, 0, gp.groundY + 12);
-        beam.addColorStop(0, 'rgba(255,244,168,0.08)');
-        beam.addColorStop(1, 'rgba(255,224,102,0.52)');
-        x.fillStyle = beam; x.fillRect(gp.sx - 68 * gp.scale, 0, 136 * gp.scale, gp.groundY + 12);
-        x.strokeStyle = '#fff1a8'; x.lineWidth = 7 * (1 - p);
-        x.beginPath(); x.ellipse(W * 0.5, H * 0.68, 38 + p * W * 0.42, 16 + p * H * 0.24, 0, 0, Math.PI * 2); x.stroke();
+        beam.addColorStop(0, 'rgba(255,244,168,0.06)');
+        beam.addColorStop(0.55, 'rgba(255,236,140,0.28)');
+        beam.addColorStop(1, 'rgba(255,220,90,0.58)');
+        x.fillStyle = beam; x.fillRect(gp.sx - 76 * gp.scale, 0, 152 * gp.scale, gp.groundY + 12);
+        // 회전하는 신성 마법진
+        x.save();
+        x.translate(gp.sx, gp.groundY - 4);
+        x.scale(1, 0.34);
+        x.rotate(p * 3.5);
+        const rr = (58 + p * 38) * gp.scale;
+        x.strokeStyle = '#ffe994'; x.lineWidth = 4;
+        x.beginPath(); x.arc(0, 0, rr, 0, Math.PI * 2); x.stroke();
+        x.beginPath();
+        for (let k = 0; k < 6; k++) {
+          const a = (k * Math.PI) / 3;
+          const px = Math.cos(a) * rr, py = Math.sin(a) * rr;
+          if (k === 0) x.moveTo(px, py); else x.lineTo(px, py);
+        }
+        x.closePath(); x.stroke();
+        x.restore();
+        x.strokeStyle = '#fff3b8'; x.lineWidth = 7 * (1 - p);
+        x.beginPath(); x.ellipse(W * 0.5, H * 0.68, 38 + p * W * 0.44, 16 + p * H * 0.25, 0, 0, Math.PI * 2); x.stroke();
       } else if (e.id === 'poison') {
         for (const tg of e.targets) {
           const ep = project(tg.wx, tg.wz, 0, W, H);
           x.globalAlpha = Math.min(1, (1 - p) * 1.25);
-          const pool = x.createRadialGradient(ep.sx, ep.groundY - 4, 4, ep.sx, ep.groundY - 4, 62 * ep.scale);
-          pool.addColorStop(0, 'rgba(130, 255, 110, 0.55)');
+          const pool = x.createRadialGradient(ep.sx, ep.groundY - 4, 4, ep.sx, ep.groundY - 4, 68 * ep.scale);
+          pool.addColorStop(0, 'rgba(130, 255, 110, 0.62)');
+          pool.addColorStop(0.6, 'rgba(70, 200, 75, 0.28)');
           pool.addColorStop(1, 'rgba(60, 180, 60, 0)');
-          x.fillStyle = pool; x.beginPath(); x.ellipse(ep.sx, ep.groundY - 4, 62 * ep.scale, 18 * ep.scale, 0, 0, Math.PI * 2); x.fill();
+          x.fillStyle = pool; x.beginPath(); x.ellipse(ep.sx, ep.groundY - 4, 68 * ep.scale, 20 * ep.scale, 0, 0, Math.PI * 2); x.fill();
+          if (Math.random() < 0.45) {
+            addParticle({
+              kind: 'bubble',
+              x: ep.sx + (Math.random() - 0.5) * 68 * ep.scale,
+              y: ep.groundY - 6,
+              vx: (Math.random() - 0.5) * 18,
+              vy: -(48 + Math.random() * 52) * ep.scale,
+              gravity: -18,
+              drag: 0.98,
+              life: 0.55,
+              maxLife: 0.55,
+              r: (4.5 + Math.random() * 4.5) * ep.scale,
+              color: '#9bff82',
+              glow: true
+            });
+          }
           for (let k = -2; k <= 2; k++) {
             const tx = ep.sx + k * 14 * ep.scale;
-            const th = (36 + (2 - Math.abs(k)) * 16) * ep.scale * Math.sin(Math.min(1, p * 1.6) * Math.PI * 0.5);
+            const th = (40 + (2 - Math.abs(k)) * 18) * ep.scale * Math.sin(Math.min(1, p * 1.6) * Math.PI * 0.5);
             x.fillStyle = k % 2 === 0 ? '#78f56a' : '#3fb848';
             x.beginPath(); x.moveTo(tx - 6 * ep.scale, ep.groundY); x.lineTo(tx + k * 4 * ep.scale, ep.groundY - th); x.lineTo(tx + 6 * ep.scale, ep.groundY); x.closePath(); x.fill();
+            x.fillStyle = 'rgba(220,255,200,0.55)';
+            x.beginPath(); x.moveTo(tx - 2 * ep.scale, ep.groundY); x.lineTo(tx + k * 4 * ep.scale, ep.groundY - th); x.lineTo(tx + 1 * ep.scale, ep.groundY); x.closePath(); x.fill();
           }
         }
       } else if (e.id === 'frost') {
@@ -1057,23 +1525,49 @@
         x.globalAlpha = Math.min(1, (1 - p) * 1.25);
         for (const tg of e.targets) {
           const ep = project(tg.wx, tg.wz, 0, W, H);
-          const grad = x.createRadialGradient(ep.sx, ep.groundY - 24 * ep.scale, 8, ep.sx, ep.groundY - 24 * ep.scale, (36 + p * 88) * ep.scale);
-          grad.addColorStop(0, 'rgba(235, 252, 255, 0.8)');
-          grad.addColorStop(0.5, 'rgba(120, 220, 255, 0.45)');
+          const grad = x.createRadialGradient(ep.sx, ep.groundY - 24 * ep.scale, 8, ep.sx, ep.groundY - 24 * ep.scale, (42 + p * 98) * ep.scale);
+          grad.addColorStop(0, 'rgba(235, 252, 255, 0.88)');
+          grad.addColorStop(0.5, 'rgba(120, 220, 255, 0.48)');
           grad.addColorStop(1, 'rgba(80, 180, 255, 0)');
-          x.fillStyle = grad; x.beginPath(); x.arc(ep.sx, ep.groundY - 24 * ep.scale, (36 + p * 88) * ep.scale, 0, Math.PI * 2); x.fill();
+          x.fillStyle = grad; x.beginPath(); x.arc(ep.sx, ep.groundY - 24 * ep.scale, (42 + p * 98) * ep.scale, 0, Math.PI * 2); x.fill();
           for (let k = -3; k <= 3; k++) {
             const sx = ep.sx + k * 14 * ep.scale;
-            const sh = (46 + (3 - Math.abs(k)) * 18) * ep.scale * Math.sin(Math.min(1, p * 1.55) * Math.PI * 0.5);
-            x.fillStyle = k % 2 === 0 ? '#d6f8ff' : '#74d8ff';
-            x.beginPath(); x.moveTo(sx - 7 * ep.scale, ep.groundY); x.lineTo(sx, ep.groundY - sh); x.lineTo(sx + 7 * ep.scale, ep.groundY); x.closePath(); x.fill();
+            const sh = (52 + (3 - Math.abs(k)) * 20) * ep.scale * Math.sin(Math.min(1, p * 1.55) * Math.PI * 0.5);
+            x.fillStyle = k % 2 === 0 ? '#dcf9ff' : '#6bd4ff';
+            x.beginPath(); x.moveTo(sx - 7.5 * ep.scale, ep.groundY); x.lineTo(sx, ep.groundY - sh); x.lineTo(sx + 7.5 * ep.scale, ep.groundY); x.closePath(); x.fill();
+            x.fillStyle = 'rgba(255,255,255,0.75)';
+            x.beginPath(); x.moveTo(sx - 2.5 * ep.scale, ep.groundY); x.lineTo(sx, ep.groundY - sh); x.lineTo(sx + 1 * ep.scale, ep.groundY); x.closePath(); x.fill();
           }
         }
-        x.strokeStyle = '#c8f6ff'; x.lineWidth = 5 * (1 - p);
-        x.beginPath(); x.ellipse(W * 0.5, H * 0.72, 42 + p * W * 0.44, 16 + p * H * 0.22, 0, 0, Math.PI * 2); x.stroke();
+        x.strokeStyle = '#c8f6ff'; x.lineWidth = 6 * (1 - p);
+        x.beginPath(); x.ellipse(W * 0.5, H * 0.72, 42 + p * W * 0.48, 16 + p * H * 0.24, 0, 0, Math.PI * 2); x.stroke();
       }
       x.restore();
       if (e.t >= e.dur) effects.splice(i, 1);
+    }
+
+    // 배경 환경 파티클 (은은한 작은 입자로 분리해 스킬 플레어와 구분)
+    if (particles.length < 180 && Math.random() < 0.12) {
+      const mColor = themeId === 'guardian' ? (Math.random() > 0.35 ? '#7efce8' : '#ffe885')
+        : themeId === 'snow' ? '#eefaff'
+        : themeId === 'forest' ? '#b8ff9c'
+        : themeId === 'citadel' ? '#ffc478'
+        : '#fff4a8';
+      const ambLife = themeId === 'snow' ? (2.0 + Math.random() * 1.2) : (1.2 + Math.random() * 0.8);
+      addParticle({
+        kind: 'circle',
+        x: Math.random() * W,
+        y: themeId === 'snow' ? -8 : H * (0.28 + Math.random() * 0.62),
+        vx: (themeId === 'snow' ? -20 : (Math.random() - 0.5) * 14),
+        vy: themeId === 'snow' ? (26 + Math.random() * 20) : -(10 + Math.random() * 14),
+        gravity: 0,
+        drag: 1,
+        life: ambLife,
+        maxLife: ambLife,
+        r: themeId === 'snow' ? (2.0 + Math.random() * 1.8) : (1.4 + Math.random() * 1.4),
+        color: mColor,
+        glow: false
+      });
     }
 
     // 검기 / 타격 아크 (다중 + 치명타 강화)
@@ -1092,14 +1586,14 @@
         x.lineWidth = 5 * p * sp.scale;
         x.beginPath(); x.arc(0, 0, 28 * sp.scale, -1.6, 0.9); x.stroke();
       } else {
-        const r = (sl.crit ? 52 : 40) * sp.scale;
+        const r = (sl.crit ? 56 : 42) * sp.scale;
         x.strokeStyle = sl.crit ? '#ffe169' : '#fff6b8';
-        x.lineWidth = (sl.crit ? 11 : 8) * p * sp.scale;
+        x.lineWidth = (sl.crit ? 12 : 8.5) * p * sp.scale;
         x.lineCap = 'round';
         x.beginPath(); x.arc(-8 * sp.scale, 0, r, -2.1, 0.75); x.stroke();
         if (sl.crit) {
           x.strokeStyle = '#fff';
-          x.lineWidth = 4 * p * sp.scale;
+          x.lineWidth = 4.5 * p * sp.scale;
           x.beginPath(); x.arc(-8 * sp.scale, 0, r * 0.92, -1.9, 0.55); x.stroke();
         }
       }
@@ -1107,7 +1601,8 @@
       if (sl.t <= 0) slashes.splice(i, 1);
     }
 
-    // 고급 파티클 엔진
+    // 고급 파티클 엔진 (성능 상한 적용)
+    if (particles.length > 280) particles.splice(0, particles.length - 280);
     for (let i = particles.length - 1; i >= 0; i--) {
       const pt = particles[i];
       pt.life -= dt;
@@ -1130,7 +1625,7 @@
         x.lineWidth = (pt.lineWidth || 4) * alpha;
         x.beginPath(); x.arc(pt.x, pt.y, rad, 0, Math.PI * 2); x.stroke();
       } else if (pt.kind === 'spark') {
-        const len = Math.max(6, Math.hypot(pt.vx, pt.vy) * 0.045);
+        const len = Math.max(6, Math.hypot(pt.vx, pt.vy) * 0.048);
         const ang = Math.atan2(pt.vy, pt.vx);
         x.strokeStyle = pt.color;
         x.lineWidth = pt.r * 0.72 * alpha;
@@ -1142,6 +1637,31 @@
       } else if (pt.kind === 'star') {
         x.fillStyle = pt.color;
         drawStar(pt.x, pt.y, pt.r * (0.4 + alpha * 0.7));
+      } else if (pt.kind === 'flare') {
+        const s = pt.r * (0.45 + Math.sin(prog * Math.PI) * 0.85);
+        x.translate(pt.x, pt.y);
+        x.rotate(pt.rot * 0.25);
+        x.fillStyle = pt.color;
+        x.beginPath();
+        x.moveTo(0, -s * 1.5); x.lineTo(s * 0.32, -s * 0.32);
+        x.lineTo(s * 1.5, 0); x.lineTo(s * 0.32, s * 0.32);
+        x.lineTo(0, s * 1.5); x.lineTo(-s * 0.32, s * 0.32);
+        x.lineTo(-s * 1.5, 0); x.lineTo(-s * 0.32, -s * 0.32);
+        x.closePath(); x.fill();
+      } else if (pt.kind === 'leaf') {
+        const s = pt.r * (0.7 + alpha * 0.4);
+        x.translate(pt.x, pt.y);
+        x.rotate(pt.rot);
+        x.fillStyle = pt.color;
+        x.beginPath();
+        x.moveTo(0, -s); x.quadraticCurveTo(s * 0.9, 0, 0, s); x.quadraticCurveTo(-s * 0.9, 0, 0, -s);
+        x.fill();
+      } else if (pt.kind === 'bubble') {
+        const s = pt.r * (0.65 + prog * 0.55);
+        x.strokeStyle = pt.color;
+        x.lineWidth = 1.8;
+        x.fillStyle = 'rgba(170, 255, 160, 0.22)';
+        x.beginPath(); x.arc(pt.x, pt.y, s, 0, Math.PI * 2); x.fill(); x.stroke();
       } else if (pt.kind === 'shard') {
         x.translate(pt.x, pt.y);
         x.rotate(pt.rot);
@@ -1177,30 +1697,78 @@
       const f = floaters[i]; f.life -= dt;
       const prog = 1 - Math.max(0, f.life / f.maxLife);
       const easeOut = 1 - Math.pow(1 - prog, 2);
-      const fp = project(f.wx, f.wz, f.wy + easeOut * 48, W, H);
-      x.save();
-      x.globalAlpha = Math.max(0, f.life / f.maxLife);
-      x.font = `bold ${Math.round(f.sizePx * fp.scale)}px Jua, sans-serif`;
-      x.textAlign = 'center';
-      x.lineWidth = 4;
-      x.strokeStyle = 'rgba(42, 24, 58, 0.78)';
-      x.strokeText(f.text, fp.sx, fp.sy);
-      x.fillStyle = f.color;
-      x.fillText(f.text, fp.sx, fp.sy);
-      x.restore();
+      if (f.pill) {
+        const rise = easeOut * 18;
+        const fp = project(f.wx, f.wz, f.wy + rise, W, H);
+        const alpha = prog > 0.7 ? Math.max(0, (1 - prog) / 0.3) : 1;
+        const popScale = prog < 0.14 ? (0.72 + (prog / 0.14) * 0.34) : (prog < 0.24 ? (1.06 - ((prog - 0.14) / 0.1) * 0.06) : 1);
+        const fontSize = Math.max(11, Math.round(f.sizePx * fp.scale));
+        x.save();
+        x.globalAlpha = alpha;
+        x.translate(fp.sx, fp.sy);
+        x.scale(popScale, popScale);
+        x.font = `bold ${fontSize}px Jua, sans-serif`;
+        const tw = x.measureText(f.text).width;
+        const padX = Math.max(8, Math.round(10 * fp.scale));
+        const bw = tw + padX * 2;
+        const bh = fontSize + Math.max(8, Math.round(10 * fp.scale));
+        const br = bh / 2;
+        x.beginPath();
+        if (x.roundRect) {
+          x.roundRect(-bw / 2, -bh / 2, bw, bh, br);
+        } else {
+          x.rect(-bw / 2, -bh / 2, bw, bh);
+        }
+        x.fillStyle = 'rgba(26, 16, 40, 0.86)';
+        x.fill();
+        x.lineWidth = Math.max(1.5, 2 * fp.scale);
+        x.strokeStyle = f.color || '#ffe680';
+        x.stroke();
+        x.textAlign = 'center';
+        x.textBaseline = 'middle';
+        x.fillStyle = '#ffffff';
+        x.fillText(f.text, 0, 1);
+        x.restore();
+      } else {
+        const fp = project(f.wx, f.wz, f.wy + easeOut * 48, W, H);
+        x.save();
+        x.globalAlpha = Math.max(0, f.life / f.maxLife);
+        x.font = `bold ${Math.round(f.sizePx * fp.scale)}px Jua, sans-serif`;
+        x.textAlign = 'center';
+        x.lineWidth = 4;
+        x.strokeStyle = 'rgba(42, 24, 58, 0.78)';
+        x.strokeText(f.text, fp.sx, fp.sy);
+        x.fillStyle = f.color;
+        x.fillText(f.text, fp.sx, fp.sy);
+        x.restore();
+      }
       if (f.life <= 0) floaters.splice(i, 1);
     }
   }
 
   function loop(now) {
-    const dt = Math.min(0.04, (now - last) / 1000); last = now;
+    const rawDt = Math.min(0.04, (now - last) / 1000); last = now;
+    const mult = (window.RPG_SPEED2X && typeof window.RPG_SPEED2X.getMult === 'function') ? window.RPG_SPEED2X.getMult() : 1;
+    const dt = rawDt * mult;
     const W = c.clientWidth, H = c.clientHeight, t = now / 1000;
 
-    heroState.wx += (ALLY_SLOTS[0].wx - heroState.wx) * Math.min(1, dt * 6);
+    const hTarget = getHeroTargetSlot();
+    heroState.wx += (hTarget.wx - heroState.wx) * Math.min(1, dt * 6);
+    heroState.wz += (hTarget.wz - heroState.wz) * Math.min(1, dt * 6);
     heroState.recoil *= Math.max(0, 1 - dt * 11);
     if (heroState.lunge > 0) heroState.lunge = Math.max(0, heroState.lunge - dt);
     if (heroState.cast > 0) heroState.cast = Math.max(0, heroState.cast - dt);
     if (heroState.hurt > 0) heroState.hurt = Math.max(0, heroState.hurt - dt);
+
+    for (const a of (partyState.allies || [])) {
+      const aSlot = getAllyTargetSlot(a);
+      const st = ensureAllyAnim(a.id);
+      st.wx += (aSlot.wx - st.wx) * Math.min(1, dt * 6);
+      st.wz += (aSlot.wz - st.wz) * Math.min(1, dt * 6);
+      st.recoil *= Math.max(0, 1 - dt * 11);
+      if (st.lunge > 0) st.lunge = Math.max(0, st.lunge - dt);
+      if (st.hurt > 0) st.hurt = Math.max(0, st.hurt - dt);
+    }
     if (shake > 0) shake = Math.max(0, shake - dt);
 
     for (let i = afterimages.length - 1; i >= 0; i--) {
@@ -1230,7 +1798,11 @@
     drawBackground(W, H);
 
     const renderQueue = [{ wz: heroState.wz, draw: () => drawHero(W, H, t) }];
-    if (pet) renderQueue.push({ wz: ALLY_SLOTS[1].wz, draw: () => drawPet(W, H, t) });
+    for (const a of (partyState.allies || [])) {
+      const st = ensureAllyAnim(a.id);
+      renderQueue.push({ wz: st.wz, draw: () => drawAlly(a, W, H, t) });
+    }
+    if (pet) renderQueue.push({ wz: Math.min(0.95, heroState.wz + 0.03), draw: () => drawPet(W, H, t) });
     for (const en of enemies) renderQueue.push({ wz: en.wz, draw: () => drawEnemy(en, W, H, t) });
     renderQueue.sort((a, b) => a.wz - b.wz);
     for (const item of renderQueue) item.draw();
